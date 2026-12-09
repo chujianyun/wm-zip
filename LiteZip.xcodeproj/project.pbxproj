@@ -1,0 +1,444 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		020D7C6BC7499F7ADEAF226F /* ZipWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F214EB957498F20090CCB9A /* ZipWriter.swift */; };
+		10E7EEF4FB864AF345D96165 /* StringEncoding+LiteZip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62068932753D300ABD63B28D /* StringEncoding+LiteZip.swift */; };
+		1954CEC77DCF54027BA756A8 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F95714F8929D7C4F9DCEB9E /* AppSettings.swift */; };
+		2079274D1DF79FB3C93A7C0A /* ExtractPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E388FC8E72EA8904FAA99418 /* ExtractPanel.swift */; };
+		3A2EAC3D68DD5017643C1AD7 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5A1CD1E8B0EB888BC3A3450 /* ContentView.swift */; };
+		3B8E7C25990883A69CF99778 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DA1ABBD0102F82C07EA84D0 /* Theme.swift */; };
+		473A8E3752CDD8CE876CD28C /* DropZone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AD764869A291F33375852E7 /* DropZone.swift */; };
+		77835D353AFFD4B60A2C3990 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21FCC4C042C9BC7855C0CCE3 /* Models.swift */; };
+		80664EBF0AD28B3EACB783AD /* LiteZipApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3690AF968F00C1D39C0E96D5 /* LiteZipApp.swift */; };
+		8D74A842DF991C7808F0F19A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F10AFA8AA41E3E67A0ABF0F /* SettingsView.swift */; };
+		B3423ECC778360A736D5443D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA8F2CBE4025F1DA004958EA /* Assets.xcassets */; };
+		B9CCC96DB28446D1A5956124 /* ZipEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2375A93CBBED5A131BB4672C /* ZipEngine.swift */; };
+		DCA3A498265E74A5C282EB95 /* CompressPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A7217D4AEF227F4C39ADAE /* CompressPanel.swift */; };
+		F4B30427C222BFC9D0CF1263 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB3F3EFD0DD32F5207655572 /* AppState.swift */; };
+		FA110FE1B482A01E810C8530 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 0DB7B5AD54E2DFB71C4C4133 /* ZIPFoundation */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		204EB02AE8AD445B7B92A426 /* LiteZip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LiteZip.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		21FCC4C042C9BC7855C0CCE3 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		2375A93CBBED5A131BB4672C /* ZipEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipEngine.swift; sourceTree = "<group>"; };
+		3690AF968F00C1D39C0E96D5 /* LiteZipApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiteZipApp.swift; sourceTree = "<group>"; };
+		3C5E9DF6AFC78295941C7D4B /* LiteZip.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LiteZip.entitlements; sourceTree = "<group>"; };
+		62068932753D300ABD63B28D /* StringEncoding+LiteZip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StringEncoding+LiteZip.swift"; sourceTree = "<group>"; };
+		6F10AFA8AA41E3E67A0ABF0F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		7AD764869A291F33375852E7 /* DropZone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropZone.swift; sourceTree = "<group>"; };
+		8F214EB957498F20090CCB9A /* ZipWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipWriter.swift; sourceTree = "<group>"; };
+		8F95714F8929D7C4F9DCEB9E /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		9DA1ABBD0102F82C07EA84D0 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A9A7217D4AEF227F4C39ADAE /* CompressPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompressPanel.swift; sourceTree = "<group>"; };
+		AA8F2CBE4025F1DA004958EA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AB3F3EFD0DD32F5207655572 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		B5A1CD1E8B0EB888BC3A3450 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		E388FC8E72EA8904FAA99418 /* ExtractPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtractPanel.swift; sourceTree = "<group>"; };
+		F6E4ACFE61211D0763E0B0BD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7889ABC7AD3516BD21BA4220 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FA110FE1B482A01E810C8530 /* ZIPFoundation in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1C5B1C6A208397063BEDF42D /* LiteZip */ = {
+			isa = PBXGroup;
+			children = (
+				AB3F3EFD0DD32F5207655572 /* AppState.swift */,
+				3690AF968F00C1D39C0E96D5 /* LiteZipApp.swift */,
+				319D014E19B230D21543E31A /* Engine */,
+				20E6C39F116FDF9E0CF3435E /* Models */,
+				79520FFCC1C6F218582CD7AF /* Resources */,
+				F1D88B8C682A82624A5B9FE5 /* Support */,
+				29FFDD2895A0C74D58E48898 /* Views */,
+			);
+			path = LiteZip;
+			sourceTree = "<group>";
+		};
+		20E6C39F116FDF9E0CF3435E /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				8F95714F8929D7C4F9DCEB9E /* AppSettings.swift */,
+				21FCC4C042C9BC7855C0CCE3 /* Models.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		29FFDD2895A0C74D58E48898 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				A9A7217D4AEF227F4C39ADAE /* CompressPanel.swift */,
+				B5A1CD1E8B0EB888BC3A3450 /* ContentView.swift */,
+				7AD764869A291F33375852E7 /* DropZone.swift */,
+				E388FC8E72EA8904FAA99418 /* ExtractPanel.swift */,
+				6F10AFA8AA41E3E67A0ABF0F /* SettingsView.swift */,
+				9DA1ABBD0102F82C07EA84D0 /* Theme.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		319D014E19B230D21543E31A /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				62068932753D300ABD63B28D /* StringEncoding+LiteZip.swift */,
+				2375A93CBBED5A131BB4672C /* ZipEngine.swift */,
+				8F214EB957498F20090CCB9A /* ZipWriter.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		3614F012D417C19ACA5AAB8E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				204EB02AE8AD445B7B92A426 /* LiteZip.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7017CE778CB42CFBF602E353 = {
+			isa = PBXGroup;
+			children = (
+				1C5B1C6A208397063BEDF42D /* LiteZip */,
+				3614F012D417C19ACA5AAB8E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		79520FFCC1C6F218582CD7AF /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				AA8F2CBE4025F1DA004958EA /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		F1D88B8C682A82624A5B9FE5 /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				F6E4ACFE61211D0763E0B0BD /* Info.plist */,
+				3C5E9DF6AFC78295941C7D4B /* LiteZip.entitlements */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F03CC8148185050AA9F39E4A /* LiteZip */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1AE4E501FFFBD8BE852ABFCE /* Build configuration list for PBXNativeTarget "LiteZip" */;
+			buildPhases = (
+				B005AA3A3EDDF21082BB1621 /* Sources */,
+				A81AB9DBC93E79DF3C1C9B6A /* Resources */,
+				7889ABC7AD3516BD21BA4220 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LiteZip;
+			packageProductDependencies = (
+				0DB7B5AD54E2DFB71C4C4133 /* ZIPFoundation */,
+			);
+			productName = LiteZip;
+			productReference = 204EB02AE8AD445B7B92A426 /* LiteZip.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		20DD3175F2002FF5CDDB1F02 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					F03CC8148185050AA9F39E4A = {
+						DevelopmentTeam = "";
+					};
+				};
+			};
+			buildConfigurationList = 9CF37FD8BF7E58E1250F345B /* Build configuration list for PBXProject "LiteZip" */;
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = 7017CE778CB42CFBF602E353;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				8131DC3A88DCFEBF6515A776 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 3614F012D417C19ACA5AAB8E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F03CC8148185050AA9F39E4A /* LiteZip */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A81AB9DBC93E79DF3C1C9B6A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B3423ECC778360A736D5443D /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B005AA3A3EDDF21082BB1621 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1954CEC77DCF54027BA756A8 /* AppSettings.swift in Sources */,
+				F4B30427C222BFC9D0CF1263 /* AppState.swift in Sources */,
+				DCA3A498265E74A5C282EB95 /* CompressPanel.swift in Sources */,
+				3A2EAC3D68DD5017643C1AD7 /* ContentView.swift in Sources */,
+				473A8E3752CDD8CE876CD28C /* DropZone.swift in Sources */,
+				2079274D1DF79FB3C93A7C0A /* ExtractPanel.swift in Sources */,
+				80664EBF0AD28B3EACB783AD /* LiteZipApp.swift in Sources */,
+				77835D353AFFD4B60A2C3990 /* Models.swift in Sources */,
+				8D74A842DF991C7808F0F19A /* SettingsView.swift in Sources */,
+				10E7EEF4FB864AF345D96165 /* StringEncoding+LiteZip.swift in Sources */,
+				3B8E7C25990883A69CF99778 /* Theme.swift in Sources */,
+				B9CCC96DB28446D1A5956124 /* ZipEngine.swift in Sources */,
+				020D7C6BC7499F7ADEAF226F /* ZipWriter.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		5F707DA3CAB97215602CB4A9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = LiteZip/Support/LiteZip.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = LiteZip/Support/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.wuming.litezip;
+				PRODUCT_NAME = LiteZip;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		9A5CE38AB836068594C6851A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		C58AD6978C87F34DF688B0E5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = LiteZip/Support/LiteZip.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = LiteZip/Support/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.wuming.litezip;
+				PRODUCT_NAME = LiteZip;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		DA7AEBF67BD5A9F2881A3E7E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1AE4E501FFFBD8BE852ABFCE /* Build configuration list for PBXNativeTarget "LiteZip" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C58AD6978C87F34DF688B0E5 /* Debug */,
+				5F707DA3CAB97215602CB4A9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9CF37FD8BF7E58E1250F345B /* Build configuration list for PBXProject "LiteZip" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DA7AEBF67BD5A9F2881A3E7E /* Debug */,
+				9A5CE38AB836068594C6851A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		8131DC3A88DCFEBF6515A776 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/weichsel/ZIPFoundation";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.20;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0DB7B5AD54E2DFB71C4C4133 /* ZIPFoundation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8131DC3A88DCFEBF6515A776 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
+			productName = ZIPFoundation;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 20DD3175F2002FF5CDDB1F02 /* Project object */;
+}

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>轻压 LiteZip · 界面原型 v2</title>
+<style>
+  :root{
+    --accent:#14b8a6;--accent-hover:#0d9488;--accent-soft:#ccfbf1;--accent-tint:#f0fdfa;
+    --surface:#fff;--text:#0f172a;--text-2:#64748b;--text-3:#94a3b8;
+    --border:#e6ebf1;--border-2:#d3dbe5;--danger:#f43f5e;
+    --radius:14px;--shadow:0 24px 60px -12px rgba(15,42,66,.28),0 4px 14px rgba(15,42,66,.08);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Helvetica Neue",Arial,sans-serif;
+    background:linear-gradient(135deg,#dbeafe 0%,#e0f2fe 28%,#ccfbf1 68%,#dcfce7 100%);
+    color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:34px 18px;-webkit-font-smoothing:antialiased;
+  }
+  body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(60px);opacity:.5;z-index:0;pointer-events:none;}
+  body::before{width:420px;height:420px;background:#a7f3d0;top:-120px;left:-80px;}
+  body::after{width:380px;height:380px;background:#bae6fd;bottom:-140px;right:-60px;}
+
+  .window{position:relative;z-index:1;width:900px;max-width:100%;background:var(--surface);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;border:1px solid rgba(255,255,255,.6);}
+
+  /* Title bar */
+  .titlebar{height:52px;display:flex;align-items:center;gap:14px;padding:0 18px;background:linear-gradient(180deg,#fbfdfe,#f2f6f9);border-bottom:1px solid var(--border);position:relative;}
+  .lights{display:flex;gap:8px;}
+  .lights span{width:12px;height:12px;border-radius:50%;display:block;}
+  .lights .r{background:#ff5f57;}.lights .y{background:#febc2e;}.lights .g{background:#28c840;}
+  .brand{display:flex;align-items:center;gap:9px;position:absolute;left:50%;transform:translateX(-50%);}
+  .logo{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),#22d3ee);color:#fff;box-shadow:0 3px 8px rgba(20,184,166,.4);}
+  .logo svg{width:15px;height:15px;}
+  .brand-name{font-weight:700;font-size:14.5px;letter-spacing:.3px;}
+  .brand-name small{font-weight:500;color:var(--text-3);font-size:11px;margin-left:5px;letter-spacing:.5px;}
+  .tb-right{margin-left:auto;display:flex;align-items:center;gap:6px;}
+  .icon-btn{width:32px;height:32px;border-radius:9px;border:none;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2);transition:.18s;}
+  .icon-btn:hover{background:#eef2f6;color:var(--text);}
+  .icon-btn svg{width:18px;height:18px;}
+
+  /* Tabs */
+  .tabs{display:flex;gap:4px;padding:12px 18px 0;background:#fff;}
+  .tab{flex:1;position:relative;border:none;background:transparent;cursor:pointer;padding:12px 0 15px;font-size:14px;font-weight:600;color:var(--text-2);display:flex;align-items:center;justify-content:center;gap:8px;transition:color .2s;font-family:inherit;}
+  .tab svg{width:18px;height:18px;}
+  .tab:hover{color:var(--text);}
+  .tab.active{color:var(--accent-hover);}
+  .tab.active::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:52px;height:3px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,var(--accent),#22d3ee);}
+  .tabbar-line{height:1px;background:var(--border);}
+
+  /* Content */
+  .content{padding:20px 22px 8px;background:linear-gradient(180deg,#fff,#fcfdfe);}
+  .panel{display:none;animation:fade .28s ease;}
+  .panel.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  /* Drop zone */
+  .dropzone{border:2px dashed var(--border-2);border-radius:var(--radius);background:linear-gradient(180deg,#fbfeff,#f5fafb);padding:38px 20px;text-align:center;cursor:pointer;transition:.2s;}
+  .dropzone:hover,.dropzone.drag{border-color:var(--accent);background:var(--accent-tint);transform:translateY(-1px);}
+  .dz-icon{width:58px;height:58px;margin:0 auto 12px;border-radius:16px;display:grid;place-items:center;background:#fff;color:var(--accent);box-shadow:0 6px 18px rgba(20,184,166,.18);border:1px solid var(--accent-soft);}
+  .dz-icon svg{width:28px;height:28px;}
+  .dz-title{font-size:15.5px;font-weight:650;margin-bottom:5px;}
+  .dz-title b{color:var(--accent-hover);}
+  .dz-sub{font-size:12.5px;color:var(--text-3);}
+  .dz-formats{margin-top:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}
+  .chip{font-size:11px;color:var(--text-2);background:#eef3f7;border:1px solid var(--border);padding:3px 9px;border-radius:20px;}
+
+  /* File list */
+  .filelist{margin-top:16px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fff;}
+  .fl-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f8fafc;border-bottom:1px solid var(--border);}
+  .fl-head .t{font-size:12.5px;font-weight:650;color:var(--text-2);}
+  .fl-head .add{font-size:12px;color:var(--accent-hover);font-weight:650;cursor:pointer;background:none;border:none;font-family:inherit;display:flex;align-items:center;gap:4px;}
+  .fl-head .add svg{width:14px;height:14px;}
+  .fitem{display:flex;align-items:center;gap:11px;padding:10px 14px;transition:background .15s;}
+  .fitem + .fitem{border-top:1px solid #f3f6f9;}
+  .fitem:hover{background:#fbfdfe;}
+  .ficon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex-shrink:0;font-size:14px;}
+  .ficon.dir{background:#fef3c7;color:#b45309;}.ficon.img{background:#fce7f3;color:#be185d;}
+  .ficon.doc{background:#dbeafe;color:#1d4ed8;}.ficon.zip{background:#dcfce7;color:#15803d;}.ficon.file{background:#eef2f7;color:#475569;}
+  .fmeta{flex:1;min-width:0;}
+  .fname{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .fsub{font-size:11.5px;color:var(--text-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .fsize{font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums;}
+  .frm{width:26px;height:26px;border-radius:7px;border:none;background:transparent;color:var(--text-3);cursor:pointer;display:grid;place-items:center;transition:.15s;}
+  .frm:hover{background:#fee2e2;color:var(--danger);}
+  .frm svg{width:15px;height:15px;}
+
+  /* Smart output bar */
+  .outbar{margin-top:16px;border:1px solid var(--accent-soft);border-radius:12px;background:linear-gradient(120deg,#f0fdfa,#f5fbff);padding:13px 15px;}
+  .ob-row{display:flex;align-items:center;gap:10px;font-size:13px;}
+  .ob-row + .ob-row{margin-top:9px;padding-top:9px;border-top:1px dashed #d7ede9;}
+  .ob-ic{width:24px;height:24px;border-radius:7px;background:#fff;display:grid;place-items:center;color:var(--accent-hover);flex-shrink:0;box-shadow:0 1px 3px rgba(20,184,166,.18);}
+  .ob-ic svg{width:14px;height:14px;}
+  .ob-k{color:var(--text-2);flex-shrink:0;}
+  .ob-v{font-weight:650;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .ob-note{font-size:11.5px;color:var(--text-3);margin-left:auto;flex-shrink:0;display:flex;align-items:center;gap:5px;}
+  .ob-note.open{color:var(--accent-hover);font-weight:650;}
+  .ob-link{background:none;border:none;color:var(--accent-hover);font-weight:650;font-size:12px;cursor:pointer;font-family:inherit;padding:2px 6px;border-radius:6px;}
+  .ob-link:hover{background:var(--accent-soft);}
+  .ob-warn{margin-top:9px;font-size:11.5px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:7px 10px;display:flex;align-items:center;gap:6px;}
+
+  /* Encoding banner (extract) */
+  .detect{display:flex;align-items:center;gap:11px;margin-top:16px;padding:12px 14px;background:linear-gradient(90deg,#f0fdfa,#ecfeff);border:1px solid var(--accent-soft);border-radius:12px;}
+  .detect .badge{width:30px;height:30px;border-radius:9px;background:#fff;display:grid;place-items:center;color:var(--accent-hover);box-shadow:0 2px 6px rgba(20,184,166,.2);flex-shrink:0;}
+  .detect .badge svg{width:17px;height:17px;}
+  .detect-txt{font-size:13px;line-height:1.5;}
+  .detect-txt b{color:var(--accent-hover);}
+  .detect-txt .muted{color:var(--text-2);font-size:12px;}
+  .link-btn{margin-left:auto;background:#fff;border:1px solid var(--border-2);color:var(--text-2);font-size:12px;padding:6px 11px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:600;transition:.18s;white-space:nowrap;}
+  .link-btn:hover{border-color:var(--accent);color:var(--accent-hover);}
+
+  .fixcmp{margin-top:14px;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+  .fixcmp-head{display:flex;align-items:center;gap:7px;padding:9px 13px;background:#f8fafc;border-bottom:1px solid var(--border);font-size:12px;font-weight:650;color:var(--text-2);}
+  .fixcmp-head svg{width:14px;height:14px;color:var(--accent);}
+  .fixrow{display:grid;grid-template-columns:1fr 26px 1fr;align-items:center;gap:8px;padding:9px 13px;font-size:12.5px;}
+  .fixrow + .fixrow{border-top:1px solid #f1f5f9;}
+  .fixrow .bad{color:var(--danger);font-family:ui-monospace,Menlo,monospace;background:#fff1f2;padding:3px 8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .fixrow .arrow{color:var(--text-3);text-align:center;}
+  .fixrow .good{color:#047857;font-weight:600;background:#ecfdf5;padding:3px 8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  /* Footer */
+  .footer{display:flex;align-items:center;gap:16px;padding:16px 22px;margin-top:18px;background:linear-gradient(180deg,#fbfdfe,#f4f8fa);border-top:1px solid var(--border);}
+  .sum{font-size:12.5px;color:var(--text-2);line-height:1.4;}
+  .sum b{color:var(--text);font-size:14px;}
+  .cta{margin-left:auto;border:none;cursor:pointer;font-family:inherit;background:linear-gradient(135deg,var(--accent),#0ea5a0);color:#fff;padding:12px 30px;border-radius:12px;font-size:14.5px;font-weight:700;letter-spacing:.5px;display:flex;align-items:center;gap:9px;box-shadow:0 8px 20px rgba(20,184,166,.34);transition:.18s;}
+  .cta:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(20,184,166,.44);}
+  .cta svg{width:18px;height:18px;}
+  .cta.busy{background:#94a3b8;box-shadow:none;cursor:default;transform:none;}
+  .progress{height:0;overflow:hidden;background:var(--accent-soft);transition:height .3s;}
+  .progress.on{height:5px;}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#22d3ee);transition:width .2s;}
+
+  /* ---------- Settings modal ---------- */
+  .modal{position:absolute;inset:0;z-index:20;display:none;}
+  .modal.on{display:block;}
+  .modal-back{position:absolute;inset:0;background:rgba(15,42,66,.32);backdrop-filter:blur(2px);animation:fade .2s;}
+  .sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:600px;max-width:92%;max-height:86%;background:#fff;border-radius:16px;box-shadow:0 30px 70px rgba(15,42,66,.4);overflow:hidden;display:flex;flex-direction:column;animation:pop .26s cubic-bezier(.2,.9,.3,1.2);}
+  @keyframes pop{from{opacity:0;transform:translate(-50%,-46%) scale(.96);}to{opacity:1;transform:translate(-50%,-50%) scale(1);}}
+  .sheet-head{height:50px;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#fbfdfe,#f2f6f9);}
+  .sheet-head svg{width:17px;height:17px;color:var(--accent);}
+  .sheet-head .tt{font-size:14px;font-weight:700;}
+  .sheet-head .x{margin-left:auto;}
+  .sheet-body{padding:6px 20px 20px;overflow-y:auto;}
+  .sec{margin-top:18px;}
+  .sec-t{font-size:11.5px;font-weight:700;color:var(--text-3);letter-spacing:.6px;margin-bottom:10px;text-transform:uppercase;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12.5px;color:var(--text-2);margin-bottom:6px;font-weight:600;}
+  .field .hint{font-size:11.5px;color:var(--text-3);margin-top:7px;line-height:1.5;}
+  select,.pathbox{width:100%;height:40px;border:1px solid var(--border-2);border-radius:10px;background:#fff;padding:0 12px;font-size:13px;color:var(--text);font-family:inherit;cursor:pointer;transition:.16s;appearance:none;}
+  .sel-wrap{position:relative;}
+  .sel-wrap svg.caret{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--text-3);pointer-events:none;}
+  select:hover,.pathbox:hover{border-color:var(--accent);}
+  select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .rec{display:inline-block;font-size:10px;background:var(--accent-soft);color:var(--accent-hover);padding:1px 6px;border-radius:20px;margin-left:6px;font-weight:700;vertical-align:middle;}
+  .seg{display:flex;background:#f1f5f9;border-radius:10px;padding:3px;gap:3px;}
+  .seg button{flex:1;border:none;background:transparent;padding:8px 0;font-size:12.5px;font-weight:600;color:var(--text-2);border-radius:8px;cursor:pointer;font-family:inherit;transition:.18s;}
+  .seg button.on{background:#fff;color:var(--accent-hover);box-shadow:0 1px 4px rgba(15,42,66,.12);}
+  .pathrow{display:flex;gap:9px;}
+  .pathbox{cursor:default;display:flex;align-items:center;color:var(--text-2);flex:1;}
+  .browse{height:40px;padding:0 16px;border:1px solid var(--border-2);border-radius:10px;background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:var(--text-2);font-family:inherit;transition:.16s;white-space:nowrap;}
+  .browse:hover{border-color:var(--accent);color:var(--accent-hover);}
+  .toggles{border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+  .tgl{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;}
+  .tgl + .tgl{border-top:1px solid #f3f6f9;}
+  .switch{width:42px;height:25px;border-radius:20px;background:#dbe2ea;position:relative;transition:.22s;flex-shrink:0;}
+  .switch::after{content:"";position:absolute;top:2.5px;left:2.5px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.22s;box-shadow:0 1px 3px rgba(0,0,0,.2);}
+  .tgl.on .switch{background:var(--accent);}
+  .tgl.on .switch::after{transform:translateX(17px);}
+  .tgl-txt{flex:1;}
+  .tgl-txt .a{font-size:13px;font-weight:600;}
+  .tgl-txt .b{font-size:11.5px;color:var(--text-3);margin-top:2px;line-height:1.4;}
+  .info-card{background:var(--accent-tint);border:1px solid var(--accent-soft);border-radius:10px;padding:11px 13px;font-size:11.5px;color:#0f766e;line-height:1.6;}
+  .info-card b{color:var(--accent-hover);}
+
+  .footnote{text-align:center;margin-top:16px;font-size:11.5px;color:#5b7285;opacity:.75;position:relative;z-index:1;}
+</style>
+</head>
+<body>
+  <div class="window">
+    <!-- Title bar -->
+    <div class="titlebar">
+      <div class="lights"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+      <div class="brand">
+        <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg></div>
+        <div class="brand-name">轻压<small>LiteZip</small></div>
+      </div>
+      <div class="tb-right">
+        <button class="icon-btn" title="历史记录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg></button>
+        <button class="icon-btn" id="open-settings" title="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-mode="compress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>压缩文件</button>
+      <button class="tab" data-mode="extract"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h9l5 5v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/></svg>解压文件</button>
+    </div>
+    <div class="tabbar-line"></div>
+
+    <div class="content">
+      <!-- ============ COMPRESS ============ -->
+      <section class="panel active" id="panel-compress">
+        <div class="dropzone" id="dz-c">
+          <div class="dz-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M8 8l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+          <div class="dz-title">拖拽文件或文件夹到此处，或 <b>点击选择</b></div>
+          <div class="dz-sub">自动清理系统垃圾文件 · 中文文件名在 Windows 上不再乱码</div>
+          <div class="dz-formats"><span class="chip">ZIP</span><span class="chip">7z</span><span class="chip">tar.gz</span><span class="chip">最大 4GB / 文件</span></div>
+        </div>
+
+        <div class="filelist" id="list-c" style="display:none;">
+          <div class="fl-head">
+            <span class="t" id="count-c">已选择 0 个项目</span>
+            <button class="add" id="add-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>继续添加</button>
+          </div>
+          <div id="items-c"></div>
+        </div>
+
+        <!-- Smart output bar -->
+        <div class="outbar" id="outbar-c" style="display:none;">
+          <div class="ob-row">
+            <div class="ob-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+            <span class="ob-k">保存到</span>
+            <span class="ob-v" id="ob-path">~/Desktop/项目交付/</span>
+            <span class="ob-note" id="ob-note"></span>
+          </div>
+          <div class="ob-row">
+            <div class="ob-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M9 20h6"/><path d="M12 5v15"/></svg></div>
+            <span class="ob-k">文件名编码</span>
+            <span class="ob-v" id="ob-enc">Windows 兼容（GBK）</span>
+            <button class="ob-link" id="ob-enc-btn">更改</button>
+          </div>
+          <div class="ob-row">
+            <div class="ob-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <span class="ob-k">已清理</span>
+            <span class="ob-v" style="font-weight:600;color:#047857;">.DS_Store · __MACOSX 等系统文件</span>
+            <button class="ob-link" id="ob-set-btn">设置</button>
+          </div>
+          <div class="ob-warn" id="ob-warn" style="display:none;"></div>
+        </div>
+      </section>
+
+      <!-- ============ EXTRACT ============ -->
+      <section class="panel" id="panel-extract">
+        <div class="dropzone" id="dz-e">
+          <div class="dz-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="M8 12l4 4 4-4"/><path d="M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/></svg></div>
+          <div class="dz-title">拖拽压缩包到此处，或 <b>点击选择</b></div>
+          <div class="dz-sub">自动识别文件名编码 · 一键修复来自 Windows / 各地区的乱码文件名</div>
+          <div class="dz-formats"><span class="chip">ZIP</span><span class="chip">RAR</span><span class="chip">7z</span><span class="chip">tar.gz</span></div>
+        </div>
+
+        <div id="extract-detail" style="display:none;">
+          <div class="detect">
+            <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+            <div class="detect-txt">已自动识别文件名编码：<b>GBK（简体中文）</b><br><span class="muted">来源：Windows 压缩包 · 共 5 个文件 · 24.5 MB</span></div>
+            <button class="link-btn">手动更改</button>
+          </div>
+          <div class="fixcmp">
+            <div class="fixcmp-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>文件名乱码修复预览</div>
+            <div class="fixrow"><span class="bad">ÎÄ¼þ¼Ð</span><span class="arrow">→</span><span class="good">文件夹</span></div>
+            <div class="fixrow"><span class="bad">ÏîÄ¿½»¸¶.docx</span><span class="arrow">→</span><span class="good">项目交付.docx</span></div>
+            <div class="fixrow"><span class="bad">²âÊÔÊý¾Ý.xlsx</span><span class="arrow">→</span><span class="good">测试数据.xlsx</span></div>
+          </div>
+          <div class="filelist">
+            <div class="fl-head"><span class="t">压缩包内文件（已按 GBK 正确解码）</span></div>
+            <div>
+              <div class="fitem"><div class="ficon dir">📁</div><div class="fmeta"><div class="fname">项目交付/</div><div class="fsub">文件夹 · 3 个项目</div></div><span class="fsize">—</span></div>
+              <div class="fitem"><div class="ficon doc">📄</div><div class="fmeta"><div class="fname">项目交付/需求说明.docx</div><div class="fsub">Word 文档</div></div><span class="fsize">1.2 MB</span></div>
+              <div class="fitem"><div class="ficon img">🖼️</div><div class="fmeta"><div class="fname">项目交付/设计图.png</div><div class="fsub">PNG 图片</div></div><span class="fsize">3.4 MB</span></div>
+            </div>
+          </div>
+          <div class="outbar" style="margin-top:16px;">
+            <div class="ob-row">
+              <div class="ob-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+              <span class="ob-k">解压到</span><span class="ob-v">~/Downloads/项目交付/</span>
+              <span class="ob-note open"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 2h10v9H3z"/></svg>完成后自动打开</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="progress" id="progress"><i id="pbar"></i></div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <div class="sum" id="sum-c">尚未选择文件<br><b>拖入文件即可开始</b></div>
+      <button class="cta" id="cta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/></svg>
+        <span id="cta-txt">开始压缩</span>
+      </button>
+    </div>
+
+    <!-- ============ SETTINGS MODAL ============ -->
+    <div class="modal" id="settings">
+      <div class="modal-back" id="settings-back"></div>
+      <div class="sheet">
+        <div class="sheet-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="tt">设置</span>
+          <button class="icon-btn x" id="close-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="sheet-body">
+          <div class="sec">
+            <div class="sec-t">压缩</div>
+            <div class="field">
+              <label>压缩格式</label>
+              <div class="sel-wrap"><select id="set-format"><option>ZIP（通用 · 推荐）</option><option>7z（压缩率更高）</option><option>tar.gz（Linux / 开发）</option></select><svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+            </div>
+            <div class="field">
+              <label>压缩等级</label>
+              <div class="seg" id="set-level"><button type="button">极速</button><button type="button" class="on">标准（推荐）</button><button type="button">极致压缩</button></div>
+            </div>
+            <div class="field">
+              <label>默认文件名编码 <span class="rec">核心</span></label>
+              <div class="sel-wrap"><select id="set-enc">
+                <option selected>Windows 兼容（GBK）</option><option>自动</option><option>UTF-8（Mac / Linux）</option><option>Big5 / 繁体中文</option><option>Shift-JIS / 日文</option><option>EUC-KR / 韩文</option>
+              </select><svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+              <div class="hint">决定压缩包里文件名的编码方式，选 GBK 可让中文名在 Windows 自带解压中正常显示。</div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-t">保存位置</div>
+            <div class="field">
+              <label>默认保存目录</label>
+              <div class="pathrow"><div class="pathbox" id="set-dir">~/Desktop/压缩包输出/</div><button class="browse">浏览…</button></div>
+              <div class="info-card" style="margin-top:10px;">
+                <b>智能保存规则：</b><br>
+                · 单个文件，或全部来自<b>同一文件夹</b> → 压缩包直接保存在<b>源文件夹</b>旁；<br>
+                · 文件来自<b>不同文件夹</b> → 保存到上面的默认目录，并在<b>完成后自动打开该文件夹</b>，方便复制发送。
+              </div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-t">智能清理</div>
+            <div class="toggles">
+              <div class="tgl on" data-tgl><div class="switch"></div><div class="tgl-txt"><div class="a">排除系统垃圾文件</div><div class="b">自动跳过 .DS_Store、._ 开头的资源派生文件</div></div></div>
+              <div class="tgl on" data-tgl><div class="switch"></div><div class="tgl-txt"><div class="a">不生成 __MACOSX 文件夹</div><div class="b">避免 Windows 解压后出现无用隐藏目录</div></div></div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-t">解压</div>
+            <div class="field">
+              <label>重名文件处理</label>
+              <div class="sel-wrap"><select><option>自动重命名（推荐）</option><option>覆盖已有文件</option><option>跳过不解压</option></select><svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+            </div>
+            <div class="toggles">
+              <div class="tgl on" data-tgl><div class="switch"></div><div class="tgl-txt"><div class="a">解压后自动打开目标文件夹</div><div class="b">方便立即查看或转发解压结果</div></div></div>
+              <div class="tgl on" data-tgl><div class="switch"></div><div class="tgl-txt"><div class="a">忽略 __MACOSX 与 .DS_Store</div><div class="b">解压时跳过 Mac 系统垃圾文件</div></div></div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-t">安全</div>
+            <div class="toggles">
+              <div class="tgl" data-tgl><div class="switch"></div><div class="tgl-txt"><div class="a">默认加密压缩</div><div class="b">每次压缩时提示设置密码（AES-256）</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footnote">界面原型 v2 · 仅用于交互演示，文件与数据均为示例</div>
+
+<script>
+  // ---------- Settings ----------
+  const settings={dir:'~/Desktop/压缩包输出/',enc:'Windows 兼容（GBK）'};
+  const modal=document.getElementById('settings');
+  const openS=()=>modal.classList.add('on');
+  const closeS=()=>modal.classList.remove('on');
+  document.getElementById('open-settings').onclick=openS;
+  document.getElementById('ob-set-btn').onclick=openS;
+  document.getElementById('close-settings').onclick=closeS;
+  document.getElementById('settings-back').onclick=closeS;
+  document.getElementById('set-enc').onchange=e=>{settings.enc=e.target.value;document.getElementById('ob-enc').textContent=settings.enc;};
+  document.getElementById('ob-enc-btn').onclick=()=>{openS();document.getElementById('set-enc').focus();};
+  document.querySelectorAll('[data-tgl]').forEach(t=>t.addEventListener('click',()=>t.classList.toggle('on')));
+  document.querySelectorAll('#set-level button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#set-level button').forEach(x=>x.classList.remove('on'));b.classList.add('on');});
+
+  // ---------- Tabs ----------
+  const tabs=document.querySelectorAll('.tab');const ctaTxt=document.getElementById('cta-txt');let mode='compress';
+  tabs.forEach(t=>t.onclick=()=>{
+    tabs.forEach(x=>x.classList.remove('active'));t.classList.add('active');mode=t.dataset.mode;
+    document.getElementById('panel-compress').classList.toggle('active',mode==='compress');
+    document.getElementById('panel-extract').classList.toggle('active',mode==='extract');
+    ctaTxt.textContent=mode==='compress'?'开始压缩':'开始解压';updateSum();
+  });
+
+  // ---------- Files & smart save-path logic ----------
+  const iconFor=(name,isDir)=>{
+    if(isDir)return{c:'dir',e:'📁'};
+    const ext=name.split('.').pop().toLowerCase();
+    if(['png','jpg','jpeg','gif','webp','heic'].includes(ext))return{c:'img',e:'🖼️'};
+    if(['xls','xlsx','csv','numbers'].includes(ext))return{c:'doc',e:'📊'};
+    if(['doc','docx','pdf','txt','md','pages'].includes(ext))return{c:'doc',e:'📄'};
+    if(['zip','rar','7z','gz','tar'].includes(ext))return{c:'zip',e:'🗜️'};
+    return{c:'file',e:'📃'};
+  };
+  let files=[];
+  // 首次点击：来自同一文件夹
+  const sameFolder=[
+    {name:'需求说明书.docx',folder:'~/Desktop/项目交付',sub:'Word 文档',size:'1.2 MB'},
+    {name:'设计稿-v3.png',folder:'~/Desktop/项目交付',sub:'PNG 图片',size:'3.4 MB'},
+    {name:'测试数据.xlsx',folder:'~/Desktop/项目交付',sub:'Excel 表格',size:'860 KB'},
+    {name:'.DS_Store',folder:'~/Desktop/项目交付',sub:'系统文件 · 将被自动排除',size:'6 KB',skip:true}
+  ];
+  // 继续添加：来自不同文件夹（触发默认目录 + 自动打开）
+  const otherFolder=[
+    {name:'会议纪要.docx',folder:'~/Documents/工作',sub:'Word 文档',size:'240 KB'},
+    {name:'发票扫描件.pdf',folder:'~/Downloads',sub:'PDF 文档',size:'2.1 MB'}
+  ];
+
+  const itemsC=document.getElementById('items-c'),listC=document.getElementById('list-c'),countC=document.getElementById('count-c');
+  const outbar=document.getElementById('outbar-c'),obPath=document.getElementById('ob-path'),obNote=document.getElementById('ob-note'),obWarn=document.getElementById('ob-warn');
+
+  function realFiles(){return files.filter(f=>!f.skip);}
+  // 核心逻辑：计算保存位置
+  function computeOutput(){
+    const real=realFiles();
+    if(!real.length)return null;
+    const folders=[...new Set(real.map(f=>f.folder))];
+    if(folders.length<=1){
+      return {path:folders[0]+'/（源文件夹）',same:true,autoOpen:false,count:folders.length};
+    }
+    return {path:settings.dir,same:false,autoOpen:true,count:folders.length};
+  }
+  function renderOut(){
+    const o=computeOutput();
+    if(!o){outbar.style.display='none';return;}
+    outbar.style.display='block';
+    obPath.textContent=o.path;
+    if(o.same){
+      obNote.className='ob-note';obNote.textContent='就保存在源文件夹旁';
+      obWarn.style.display='none';
+    }else{
+      obNote.className='ob-note open';
+      obNote.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 2h10v9H3z"/></svg>完成后自动打开';
+      obWarn.style.display='flex';
+      obWarn.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>文件来自 '+o.count+' 个不同文件夹，将统一保存到默认目录';
+    }
+  }
+  function render(){
+    itemsC.innerHTML='';
+    files.forEach((f,i)=>{
+      const ic=iconFor(f.name,f.dir);const row=document.createElement('div');
+      row.className='fitem';row.style.opacity=f.skip?'.5':'1';
+      row.innerHTML=`<div class="ficon ${ic.c}">${ic.e}</div>
+        <div class="fmeta"><div class="fname">${f.name}${f.skip?' <span style="font-size:10px;color:#94a3b8;font-weight:600;">已排除</span>':''}</div><div class="fsub">${f.folder||''}${f.sub?' · '+f.sub:''}</div></div>
+        <span class="fsize">${f.size||''}</span>
+        <button class="frm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>`;
+      row.querySelector('.frm').onclick=()=>{files.splice(i,1);render();};
+      itemsC.appendChild(row);
+    });
+    listC.style.display='block';
+    const real=realFiles().length,skip=files.length-real;
+    countC.textContent=`已选择 ${real} 个项目`+(skip?` · ${skip} 个系统文件将被排除`:'');
+    renderOut();updateSum();
+  }
+  function updateSum(){
+    if(mode==='compress'){
+      const real=realFiles(),o=computeOutput();
+      if(!real.length){sumC.innerHTML='尚未选择文件<br><b>拖入文件即可开始</b>';}
+      else{sumC.innerHTML=`共 <b>${real.length}</b> 个文件 · 约 24.1 MB<br>${o.same?'保存在源文件夹':'保存到默认目录'} · 编码 ${settings.enc.split('（')[0]}`;}
+    }else{
+      const shown=document.getElementById('extract-detail').style.display!=='none';
+      sumC.innerHTML=shown?'压缩包：<b>项目交付.zip</b><br>编码：GBK · 5 个文件 · 24.5 MB':'尚未选择压缩包<br><b>拖入压缩包即可开始</b>';
+    }
+  }
+  const sumC=document.getElementById('sum-c');
+
+  function addSame(){sameFolder.forEach(s=>{if(!files.find(f=>f.name===s.name))files.push({...s});});render();}
+  function addOther(){otherFolder.forEach(s=>{if(!files.find(f=>f.name===s.name))files.push({...s});});render();}
+
+  // ---------- Drop zones ----------
+  const dzC=document.getElementById('dz-c');
+  dzC.onclick=addSame;
+  ['dragenter','dragover'].forEach(ev=>dzC.addEventListener(ev,e=>{e.preventDefault();dzC.classList.add('drag');}));
+  ['dragleave','drop'].forEach(ev=>dzC.addEventListener(ev,e=>{e.preventDefault();dzC.classList.remove('drag');if(ev==='drop')addSame();}));
+  document.getElementById('add-c').onclick=addOther; // 继续添加 → 演示跨文件夹
+
+  const dzE=document.getElementById('dz-e'),exDetail=document.getElementById('extract-detail');
+  function loadArchive(){exDetail.style.display='block';dzE.style.display='none';updateSum();}
+  dzE.onclick=loadArchive;
+  ['dragenter','dragover'].forEach(ev=>dzE.addEventListener(ev,e=>{e.preventDefault();dzE.classList.add('drag');}));
+  ['dragleave','drop'].forEach(ev=>dzE.addEventListener(ev,e=>{e.preventDefault();dzE.classList.remove('drag');if(ev==='drop')loadArchive();}));
+
+  // ---------- CTA ----------
+  const cta=document.getElementById('cta'),progress=document.getElementById('progress'),pbar=document.getElementById('pbar');
+  cta.onclick=()=>{
+    if(cta.classList.contains('busy'))return;
+    if(mode==='compress'&&!realFiles().length)addSame();
+    if(mode==='extract'&&exDetail.style.display==='none')loadArchive();
+    cta.classList.add('busy');progress.classList.add('on');
+    const label=ctaTxt.textContent;ctaTxt.textContent='处理中…';pbar.style.width='0%';
+    let p=0;const t=setInterval(()=>{
+      p+=Math.random()*18+6;if(p>=100){p=100;clearInterval(t);
+        setTimeout(()=>{cta.classList.remove('busy');progress.classList.remove('on');
+          ctaTxt.textContent='✓ 完成 · 已打开文件夹';
+          setTimeout(()=>{ctaTxt.textContent=label;pbar.style.width='0%';},1800);},260);}
+      pbar.style.width=p+'%';},180);
+  };
+</script>
+</body>
+</html>
