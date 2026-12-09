@@ -74,7 +74,7 @@
       })();
     </script>
     <link rel="icon" type="image/png" href="./icon.png?v=1.0" />
-    <link rel="stylesheet" href="./styles.css?v=20261209-2" />
+    <link rel="stylesheet" href="./styles.css?v=20261209-3" />
   </head>
   <body>
     <nav class="site-nav" id="nav">
@@ -89,9 +89,35 @@
           <a href="#features">特点</a>
           <a href="#install">怎么安装</a>
           <a href="#faq">常见问题</a>
+          <a href="#contact">联系我们</a>
+          <a
+            class="in-menu"
+            href="https://github.com/chujianyun/wm-zip"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub 仓库
+          </a>
         </div>
 
         <div class="nav-actions">
+          <a
+            class="icon-btn nav-gh"
+            href="https://github.com/chujianyun/wm-zip"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="GitHub 仓库"
+            aria-label="访问轻压 LiteZip GitHub 仓库"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
+              />
+            </svg>
+          </a>
+
           <button
             type="button"
             class="icon-btn theme-toggle"
@@ -209,6 +235,24 @@
               </svg>
               <span>免费下载 Mac 版</span>
             </a>
+            <a
+              class="btn-ghost"
+              href="https://github.com/chujianyun/wm-zip"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  clip-rule="evenodd"
+                  d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
+                />
+              </svg>
+              <span>GitHub</span>
+            </a>
+            <button type="button" class="btn-ghost" data-open-contact>
+              <span>联系我们</span>
+            </button>
           </div>
 
           <p class="hero-meta" id="hero-meta">
@@ -521,6 +565,83 @@
           </div>
         </div>
       </section>
+      <!-- 联系我们 -->
+      <section class="section section-tinted contact-section" id="contact">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">交流与反馈</p>
+            <h2>联系我们，或在 GitHub 上一起完善轻压</h2>
+            <p class="section-sub">
+              使用中遇到任何问题、有解不开的乱码压缩包，或有新的功能建议，欢迎扫码直接联系，也可以到 GitHub 提 Issue 或点个 Star 支持。
+            </p>
+          </div>
+
+          <div class="contact-grid">
+            <div class="contact-card" data-testid="site-contact-wechat-card">
+              <span class="contact-tag">微信交流</span>
+              <div class="contact-qr-frame">
+                <img
+                  class="contact-qr-img"
+                  src="./wechat-qr.jpg"
+                  alt="个人微信二维码"
+                  width="192"
+                  height="192"
+                />
+              </div>
+              <h3>扫码加微信交流</h3>
+              <p>反馈使用体验、发送解不开的乱码压缩包样本，或探讨轻压的下一步优化。</p>
+            </div>
+
+            <div class="contact-card" data-testid="site-contact-official-card">
+              <span class="contact-tag">微信公众号</span>
+              <div class="contact-qr-frame">
+                <img
+                  class="contact-qr-img"
+                  src="./official-account-qr.jpg"
+                  alt="微信公众号二维码"
+                  width="192"
+                  height="192"
+                />
+              </div>
+              <h3>关注微信公众号</h3>
+              <p>获取轻压版本更新、最新实用效率工具与实战经验分享。</p>
+            </div>
+
+            <div class="contact-card contact-github-card" data-testid="site-contact-github-card">
+              <span class="contact-tag">开源仓库</span>
+              <div class="gh-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    fill-rule="evenodd"
+                    clip-rule="evenodd"
+                    d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
+                  />
+                </svg>
+              </div>
+              <h3>chujianyun/wm-zip</h3>
+              <p>查看轻压 LiteZip 完整源码、提交 Bug 报告或功能需求，也欢迎点个 Star 支持持续迭代。</p>
+              <div class="gh-actions">
+                <a
+                  class="btn-ink btn-sm"
+                  href="https://github.com/chujianyun/wm-zip"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  访问 GitHub 仓库 →
+                </a>
+                <a
+                  class="btn-ghost btn-sm"
+                  href="https://github.com/chujianyun/wm-zip/issues"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  提交 Issue
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">
@@ -535,12 +656,22 @@
         </div>
 
         <div class="footer-links">
-          <a href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer">
-            GitHub 公开源码
-          </a>
+          <a href="#features">特点</a>
+          <a href="#install">怎么安装</a>
+          <a href="#faq">常见问题</a>
+          <a href="#contact">联系我们</a>
           <button type="button" class="footer-link-btn" data-open-contact>
-            反馈与联系作者
+            扫码联系
           </button>
+          <a href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+          <a href="https://github.com/chujianyun/wm-zip/releases" target="_blank" rel="noopener noreferrer">
+            Releases
+          </a>
+          <a href="https://github.com/chujianyun/wm-zip/issues" target="_blank" rel="noopener noreferrer">
+            Issues
+          </a>
           <a href="http://redaction.wumingai.xyz/" target="_blank" rel="noopener noreferrer">
             悟鸣文档脱敏专家
           </a>
@@ -548,7 +679,7 @@
       </div>
     </footer>
 
-    <!-- 反馈与联系弹窗 -->
+    <!-- 联系我们弹窗 -->
     <div
       class="modal-backdrop"
       id="contact-modal"
@@ -559,29 +690,68 @@
     >
       <div class="modal-card">
         <div class="modal-head">
-          <h3 id="contact-modal-title">反馈与联系作者</h3>
+          <h3 id="contact-modal-title">联系我们</h3>
           <button
             type="button"
             class="modal-close"
             id="contact-modal-close"
-            aria-label="关闭弹窗"
+            aria-label="关闭联系我们弹窗"
           >
             ✕
           </button>
         </div>
-        <p class="modal-intro">
-          使用中遇到任何问题、有解不开的乱码压缩包，或者想提建议，都可以扫码直接联系我。
-        </p>
-        <div class="qr-grid">
-          <div class="qr-box">
-            <img src="./wechat-qr.jpg" alt="作者个人微信二维码" width="168" height="168" loading="lazy" />
-            <strong>加微信直接反馈</strong>
-            <span>遇到乱码包或安装问题可直接发我</span>
+        <div class="modal-body">
+          <p class="modal-intro">
+            欢迎扫码添加微信反馈问题或乱码压缩包样本，关注公众号获取更新，或在 GitHub 提交 Issue。
+          </p>
+          <div class="contact-modal-grid">
+            <div class="contact-card">
+              <span class="contact-tag">微信交流</span>
+              <div class="contact-qr-frame">
+                <img
+                  class="contact-qr-img"
+                  src="./wechat-qr.jpg"
+                  alt="个人微信二维码"
+                  width="176"
+                  height="176"
+                />
+              </div>
+              <h4>扫码加微信交流</h4>
+              <p>反馈使用体验、发送乱码包或功能建议</p>
+            </div>
+
+            <div class="contact-card">
+              <span class="contact-tag">微信公众号</span>
+              <div class="contact-qr-frame">
+                <img
+                  class="contact-qr-img"
+                  src="./official-account-qr.jpg"
+                  alt="微信公众号二维码"
+                  width="176"
+                  height="176"
+                />
+              </div>
+              <h4>关注微信公众号</h4>
+              <p>获取轻压更新与更多实用效率工具</p>
+            </div>
           </div>
-          <div class="qr-box">
-            <img src="./official-account-qr.jpg" alt="悟鸣微信公众号二维码" width="168" height="168" loading="lazy" />
-            <strong>关注公众号</strong>
-            <span>获取软件更新与更多实用效率小工具</span>
+          <div class="contact-modal-foot">
+            <a
+              class="btn-ghost btn-sm"
+              href="https://github.com/chujianyun/wm-zip"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub · chujianyun/wm-zip →
+            </a>
+            <a
+              class="btn-ghost btn-sm"
+              href="https://github.com/chujianyun/wm-zip/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              提交 Issue
+            </a>
           </div>
         </div>
       </div>

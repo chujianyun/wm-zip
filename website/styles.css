@@ -161,6 +161,10 @@ img {
   color: var(--ink);
 }
 
+.nav-links .in-menu {
+  display: none;
+}
+
 .nav-actions {
   display: flex;
   align-items: center;
@@ -178,6 +182,7 @@ img {
   place-items: center;
   cursor: pointer;
   padding: 0;
+  text-decoration: none;
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
@@ -292,7 +297,10 @@ img {
 
 .hero-cta-wrap {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
+  gap: 10px;
 }
 
 .btn-primary {
@@ -329,6 +337,77 @@ img {
 
 :root[data-theme="dark"] .btn-primary {
   color: #062825;
+}
+
+.btn-ghost,
+.btn-ink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease,
+    opacity 0.15s ease, transform 0.14s ease;
+}
+
+.btn-ghost {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost:hover {
+  border-color: var(--ink-3);
+  background: var(--surface-subtle);
+  transform: translateY(-1px);
+}
+
+.btn-ghost:active,
+.btn-ink:active {
+  transform: translateY(0);
+}
+
+.btn-ink {
+  background: var(--ink);
+  color: var(--bg);
+  border: 1px solid var(--ink);
+}
+
+.btn-ink:hover {
+  opacity: 0.88;
+}
+
+.btn-ghost svg,
+.btn-ink svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.btn-sm {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 560;
+}
+
+.btn-ghost.btn-sm {
+  background: transparent;
+}
+
+.btn-ghost.btn-sm:hover {
+  transform: none;
+  background: var(--surface-subtle);
 }
 
 .hero-meta {
@@ -887,6 +966,110 @@ img {
   color: var(--ink-3) !important;
 }
 
+/* ---------- Contact & GitHub ---------- */
+.contact-section {
+  border-bottom: 0;
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.contact-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 22px 26px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.contact-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.contact-qr-frame {
+  width: 192px;
+  height: 192px;
+  max-width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.contact-qr-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: 4px;
+}
+
+.contact-card h3,
+.contact-card h4 {
+  margin: 0 0 6px;
+  font-size: 16.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.contact-card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+  line-height: 1.65;
+}
+
+.contact-github-card {
+  justify-content: center;
+}
+
+.gh-mark {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  margin: 20px 0 22px;
+}
+
+.gh-mark svg {
+  width: 36px;
+  height: 36px;
+}
+
+.gh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
 /* ---------- Footer ---------- */
 .site-footer {
   border-top: 1px solid var(--line);
@@ -921,7 +1104,7 @@ img {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 18px;
+  gap: 10px 18px;
 }
 
 .footer-links a,
@@ -938,7 +1121,7 @@ img {
 
 .footer-links a:hover,
 .footer-link-btn:hover {
-  color: var(--accent-ink);
+  color: var(--ink);
 }
 
 /* ---------- Contact Modal & Lightbox ---------- */
@@ -947,9 +1130,9 @@ img {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(15, 23, 42, 0.54);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -962,12 +1145,12 @@ img {
 }
 
 .modal-card {
-  width: 100%;
-  max-width: 520px;
+  width: min(640px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 24px;
+  border-radius: 16px;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
 }
 
@@ -976,23 +1159,24 @@ img {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 10px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
 }
 
 .modal-head h3 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 650;
   color: var(--ink);
 }
 
 .modal-close,
 .lightbox-close {
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: transparent;
   color: var(--ink-2);
   font-size: 14px;
   cursor: pointer;
@@ -1006,47 +1190,41 @@ img {
   border-color: var(--ink-3);
 }
 
+.modal-body {
+  padding: 20px 22px 24px;
+}
+
 .modal-intro {
   margin: 0 0 18px;
-  font-size: 14.5px;
+  text-align: center;
+  font-size: 14px;
   line-height: 1.65;
   color: var(--ink-2);
 }
 
-.qr-grid {
+.contact-modal-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.qr-box {
+.modal-card .contact-card {
+  padding: 22px 18px 20px;
   background: var(--surface-subtle);
-  border: 1px solid var(--line-soft);
-  border-radius: 14px;
-  padding: 16px 12px;
-  text-align: center;
+  box-shadow: none;
 }
 
-.qr-box img {
-  margin: 0 auto 10px;
-  border-radius: 10px;
-  background: #ffffff;
-  padding: 6px;
-  border: 1px solid var(--line-soft);
+.modal-card .contact-qr-frame {
+  width: 176px;
+  height: 176px;
 }
 
-.qr-box strong {
-  display: block;
-  font-size: 14.5px;
-  color: var(--ink);
-  margin-bottom: 4px;
-}
-
-.qr-box span {
-  display: block;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--ink-3);
+.contact-modal-foot {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }
 
 .lightbox-inner {
@@ -1059,6 +1237,8 @@ img {
   position: absolute;
   top: -14px;
   right: -14px;
+  border-radius: 999px;
+  background: var(--surface);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
 }
 
@@ -1083,6 +1263,14 @@ img {
   .allow-methods {
     grid-template-columns: 1fr;
   }
+
+  .contact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .contact-github-card {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1098,15 +1286,29 @@ img {
     right: 0;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
-    padding: 12px 18px 16px;
+    padding: 4px 18px 14px;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    align-items: stretch;
+    gap: 0;
     box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  .nav-links a,
+  .nav-links .in-menu {
+    display: block;
+    padding: 12px 0;
+  }
+
+  .nav-links a + a {
+    border-top: 1px solid var(--line-soft);
   }
 
   .site-nav.open .nav-links {
     display: flex;
+  }
+
+  .nav-gh {
+    display: none;
   }
 
   .nav-menu-btn {
@@ -1137,6 +1339,12 @@ img {
   .btn-primary {
     width: 100%;
     max-width: 320px;
+  }
+
+  .hero-cta-wrap .btn-ghost {
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 14.5px;
   }
 
   .trust-list {
@@ -1207,8 +1415,13 @@ img {
     padding: 34px 20px;
   }
 
-  .qr-grid {
+  .contact-grid,
+  .contact-modal-grid {
     grid-template-columns: 1fr;
+  }
+
+  .contact-github-card {
+    grid-column: auto;
   }
 
   .footer-inner {
