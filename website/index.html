@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>轻压 LiteZip — macOS 跨系统不乱码、无垃圾文件的轻量 ZIP 工具</title>
+    <meta
+      name="description"
+      content="专为 macOS 设计的原生轻量 ZIP 压缩与解压工具。默认 UTF-8 + EFS 标志位写入，可选严格 GBK 兼容旧版 Windows；解压自动识别 5 种编码并修复乱码文件名，双向排除 .DS_Store 与 __MACOSX，完全离线运行。"
+    />
+    <link rel="canonical" href="http://zip.wumingai.xyz/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="轻压 LiteZip — 压缩发出去不乱码，收到乱码一眼修好" />
+    <meta
+      property="og:description"
+      content="纯原生 SwiftUI macOS 压缩解压工具，体积约 3.2 MB。自动修复 Windows / 日韩 / 繁体压缩包乱码文件名，自动清理 .DS_Store 与 __MACOSX。"
+    />
+    <meta property="og:image" content="http://zip.wumingai.xyz/app-preview.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "轻压 LiteZip",
+            "url": "http://zip.wumingai.xyz/"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "轻压 LiteZip",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "macOS 13.0+",
+            "softwareVersion": "1.0",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "CNY"
+            },
+            "url": "http://zip.wumingai.xyz/",
+            "downloadUrl": "http://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg"
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "谁不需要轻压？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "如果你需要解压 RAR、7z、分卷压缩或带密码加密的压缩包，或者习惯直接在终端里用命令批处理，你不需要轻压。它只专注做好标准 ZIP 的跨系统中文编码、系统垃圾清理与无感打包。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "为什么默认用 UTF-8 而不是 GBK？发给 Windows 会乱码吗？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "轻压自研的 ZipWriter 会在写入非 ASCII 文件名时设置 ZIP bit 11（EFS）UTF-8 标志位，Windows 10/11、macOS、Linux 和手机原生解压都不会乱码。只有对方使用 Windows 7 等旧系统时，才需在设置里切到 GBK（严格 CP936 + 0x7075 Unicode 扩展字段），且遇到 emoji 或生僻字会逐条回退 UTF-8，绝不写成问号。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "会联网或上传我的文件名和文件内容吗？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "不会。轻压使用原生 SwiftUI、Apple Compression 框架与 ZIPFoundation 在本机离线完成全部编码检测、压缩与解压，不发起任何网络请求，也不做云同步。"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fafafa" />
+    <script>
+      (() => {
+        let mode = "system";
+        try {
+          mode = localStorage.getItem("theme") || "system";
+        } catch {}
+        const mq = window.matchMedia("(prefers-color-scheme: dark)");
+        const titles = {
+          system: "主题：跟随系统",
+          light: "主题：浅色",
+          dark: "主题：深色",
+        };
+        const apply = () => {
+          const resolved = mode === "system" ? (mq.matches ? "dark" : "light") : mode;
+          document.documentElement.dataset.theme = resolved;
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.content = resolved === "dark" ? "#0b0b0c" : "#fafafa";
+          document.querySelectorAll("button.theme-toggle").forEach((btn) => {
+            btn.dataset.mode = mode;
+            btn.title = titles[mode] || titles.system;
+            btn.setAttribute("aria-label", titles[mode] || titles.system);
+          });
+        };
+        mq.addEventListener("change", () => {
+          if (mode === "system") apply();
+        });
+        window.setThemeMode = (next) => {
+          mode = next;
+          try {
+            if (next === "system") localStorage.removeItem("theme");
+            else localStorage.setItem("theme", next);
+          } catch {}
+          apply();
+        };
+        window.getThemeMode = () => mode;
+        apply();
+      })();
+    </script>
+    <link rel="icon" type="image/png" href="./icon.png?v=1.0" />
+    <link rel="stylesheet" href="./styles.css?v=20261209-1" />
+  </head>
+  <body>
+    <nav class="site-nav-bar" id="nav">
+      <div class="wrap">
+        <a class="brand" href="#top" aria-label="轻压 LiteZip 首页">
+          <img class="brand-icon" src="./icon.png?v=1.0" alt="" width="24" height="24" />
+          <span>轻压</span>
+          <span class="brand-sub">LiteZip</span>
+        </a>
+
+        <div class="links" id="nav-links" aria-label="主导航">
+          <a href="#demo">编码白盒</a>
+          <a href="#preview">界面预览</a>
+          <a href="#how">核心机制</a>
+          <a href="#downloads">下载</a>
+          <a href="#faq">边界与问答</a>
+          <a href="#contact">联系我</a>
+        </div>
+
+        <button
+          type="button"
+          class="icon-btn theme-toggle"
+          id="theme-toggle"
+          data-mode="system"
+          title="主题：跟随系统"
+          aria-label="切换浅色/深色主题"
+        >
+          <svg
+            class="i-system"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="4" width="18" height="12" rx="2" />
+            <path d="M8 20h8M12 16v4" />
+          </svg>
+          <svg
+            class="i-light"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+            />
+          </svg>
+          <svg
+            class="i-dark"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+          </svg>
+        </button>
+
+        <a class="btn small dl" href="#downloads">
+          下载 <span class="nav-ver" id="nav-version">v1.0</span>
+        </a>
+
+        <button
+          type="button"
+          class="icon-btn menu"
+          id="nav-menu-btn"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          aria-label="打开导航菜单"
+        >
+          <svg
+            class="i-open"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+          <svg
+            class="i-close"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6l-12 12" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <main class="wrap" id="top">
+      <header class="hero">
+        <div class="hero-copy">
+          <h1>
+            压缩发出去不乱码，<br /><span>收到乱码一眼修好。</span>
+          </h1>
+          <p class="lede">
+            Mac 自带压缩发给 Windows 总会多出 <code>__MACOSX</code> 与 <code>.DS_Store</code>，收到传统编码包又常把中文解成天书。轻压用自研 ZIP 写入器与自动编码打分，把日常打包解压做成<span class="sheen">零乱码、零垃圾</span>。
+          </p>
+          <div class="cta">
+            <a
+              class="btn"
+              id="primary-download-btn"
+              href="./downloads/v1.0/LiteZip_1.0_macos-universal.dmg"
+              download="LiteZip_1.0_macos-universal.dmg"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.9"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" />
+              </svg>
+              <span id="primary-download-label">下载 macOS 通用版</span>
+            </a>
+            <a class="btn ghost" href="#demo">
+              <span>看编码白盒演示</span>
+            </a>
+            <button type="button" class="btn ghost" data-open-contact>
+              <span>联系我</span>
+            </button>
+          </div>
+          <p class="meta" id="detected-env-hint">
+            v1.0 · macOS 13.0+（Apple Silicon / Intel 通用）· 原生 SwiftUI，无 Electron · 完全离线 ·
+            <a href="#downloads">校验 SHA-256</a>
+          </p>
+        </div>
+
+        <div class="stage" aria-label="交互式乱码修复预览">
+          <div class="stage-bar">
+            <div class="stage-samples" role="tablist" aria-label="选择压缩包样本">
+              <button
+                type="button"
+                class="sample-tab is-active"
+                data-sample="gbk"
+                role="tab"
+                aria-selected="true"
+              >
+                Windows GBK
+              </button>
+              <button
+                type="button"
+                class="sample-tab"
+                data-sample="big5"
+                role="tab"
+                aria-selected="false"
+              >
+                繁体 Big5
+              </button>
+              <button
+                type="button"
+                class="sample-tab"
+                data-sample="sjis"
+                role="tab"
+                aria-selected="false"
+              >
+                日文 Shift-JIS
+              </button>
+            </div>
+
+            <div class="stage-toggle" role="tablist" aria-label="切换解码视图">
+              <button
+                type="button"
+                class="toggle-btn is-active"
+                id="btn-extract-fixed"
+                role="tab"
+                aria-selected="true"
+              >
+                轻压修复
+              </button>
+              <button
+                type="button"
+                class="toggle-btn"
+                id="btn-extract-raw"
+                role="tab"
+                aria-selected="false"
+              >
+                系统乱码
+              </button>
+            </div>
+          </div>
+
+          <div class="stage-meta-row">
+            <span class="stage-archive-name" id="extract-archive-name">项目交付_WinGBK.zip</span>
+            <span class="stage-detect-badge" id="extract-detect-badge" aria-live="polite">
+              自动识别：GBK（简体中文）
+            </span>
+          </div>
+
+          <div class="stage-list" id="extract-demo-list" data-mode="fixed">
+            <!-- Rendered by app.js with authentic byte-decoded filenames -->
+          </div>
+
+          <div class="stage-footer">
+            <span id="extract-footer-left">已修复 3 项乱码文件名 · 跳过 2 项系统垃圾</span>
+            <span id="extract-footer-right">UnicodeProbe 字符打分</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="formats-strip" aria-label="核心规格与技术栈">
+        <p>原生 SwiftUI · Apple Compression · ZIPFoundation · 零网络请求</p>
+        <div class="chips">
+          <span class="chip"><b>标准格式</b> <i>.zip (Deflate / STORE)</i></span>
+          <span class="chip"><b>写入编码</b> <i>UTF-8 + EFS / 严格 CP936</i></span>
+          <span class="chip"><b>解压识别</b> <i>UTF-8 / GBK / Big5 / Shift-JIS / EUC-KR</i></span>
+          <span class="chip"><b>自动清理</b> <i>.DS_Store / ._* / __MACOSX</i></span>
+          <span class="chip"><b>安装包体积</b> <i id="chip-size">约 3.2 MB</i></span>
+        </div>
+      </div>
+
+      <section id="demo">
+        <p class="eyebrow">编码与清理白盒演示</p>
+        <h2>压缩包里写进了什么字节，<span>不用猜，直接看。</span></h2>
+        <p class="sub">
+          下面模拟轻压自研 <code>ZipWriter</code> 与智能保存逻辑的真实行为：切换写入编码、垃圾清理与文件来源，直接查看每个条目写入 ZIP 头部的标志位、扩展字段与最终输出位置。
+        </p>
+
+        <div class="whitebox" aria-label="ZipWriter 写入机制交互演示">
+          <div class="wb-controls">
+            <div class="wb-group">
+              <span class="wb-label">文件名编码</span>
+              <div class="seg" role="group" aria-label="选择写入编码">
+                <button
+                  type="button"
+                  class="seg-btn is-active"
+                  data-wb-enc="auto"
+                  aria-pressed="true"
+                >
+                  自动 · UTF-8（推荐）
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  data-wb-enc="gbk"
+                  aria-pressed="false"
+                >
+                  GBK（旧版中文 Windows）
+                </button>
+              </div>
+            </div>
+
+            <div class="wb-group">
+              <span class="wb-label">文件来源</span>
+              <div class="seg" role="group" aria-label="选择文件来源">
+                <button
+                  type="button"
+                  class="seg-btn is-active"
+                  data-wb-src="same"
+                  aria-pressed="true"
+                >
+                  同一文件夹
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  data-wb-src="cross"
+                  aria-pressed="false"
+                >
+                  跨 3 个文件夹
+                </button>
+              </div>
+            </div>
+
+            <div class="wb-group">
+              <span class="wb-label">系统垃圾</span>
+              <button
+                type="button"
+                class="switch-pill is-on"
+                id="wb-junk-toggle"
+                aria-pressed="true"
+              >
+                <span class="switch-dot" aria-hidden="true"></span>
+                <span>排除 .DS_Store / ._*</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="wb-table-wrap">
+            <table class="wb-table">
+              <thead>
+                <tr>
+                  <th>待打包条目</th>
+                  <th>写入编码与标志位</th>
+                  <th>扩展字段 / 处理动作</th>
+                  <th>兼容说明</th>
+                </tr>
+              </thead>
+              <tbody id="wb-rows">
+                <!-- Populated by app.js -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="wb-output-bar" id="wb-output-bar" aria-live="polite">
+            <div class="wb-out-item">
+              <span class="wb-out-k">输出位置</span>
+              <code class="wb-out-v" id="wb-out-path">~/Documents/项目材料/项目材料.zip</code>
+            </div>
+            <div class="wb-out-item">
+              <span class="wb-out-k">保存策略</span>
+              <span class="wb-out-note" id="wb-out-note">同目录打包，保存在源文件夹旁 · 完成后自动打开 Finder 选中</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="preview">
+        <p class="eyebrow">界面预览</p>
+        <h2>两个标签页，<span>没有多余选项。</span></h2>
+        <p class="sub">
+          主窗口只留「压缩文件」与「解压文件」两个面板，常用偏好收在设置页（<code>⌘,</code>）。软件本体采用固定浅色外观，在系统深浅模式下均保持清晰对比度；点击下方实机截图可放大查看。
+        </p>
+
+        <figure class="app-window-frame">
+          <button
+            type="button"
+            class="app-preview-trigger"
+            id="open-preview-lightbox"
+            aria-label="放大查看轻压 LiteZip 实机主界面截图"
+          >
+            <img
+              class="app-preview-img"
+              src="./app-preview.png"
+              alt="轻压 LiteZip macOS 实机主界面截图：顶部为压缩文件与解压文件两个标签页，中间为拖拽文件区，标注自动清理系统垃圾文件与 UTF-8 文件名各系统解压都不乱码"
+              width="1800"
+              height="1264"
+              loading="eager"
+            />
+          </button>
+          <figcaption class="app-caption">
+            <span>轻压 v1.0 实机窗口截图（macOS 原生 SwiftUI，最小尺寸 720×580）</span>
+            <span>点击放大 · 按 Esc 关闭</span>
+          </figcaption>
+        </figure>
+
+        <div class="grid preview-grid" aria-label="主界面核心区域说明">
+          <div>
+            <h3>压缩文件面板</h3>
+            <p>
+              拖入文件或文件夹即可实时列出条目与体积，<code>.DS_Store</code> 和 <code>._*</code> 标灰标注「已排除」，底部实时显示输出路径与当前编码。
+            </p>
+          </div>
+          <div>
+            <h3>解压文件面板</h3>
+            <p>
+              拖入压缩包先免解压预览：顶部展示自动识别出的编码，中间并排对照「乱码原样 → 修复后路径」，随时可下拉手动切换 5 种地区编码。
+            </p>
+          </div>
+          <div>
+            <h3>设置面板（<code>⌘,</code>）</h3>
+            <p>
+              按压缩、保存位置、智能清理、解压四组归类：可切换极速 / 标准 / 极致压缩等级、默认输出目录、完成后自动打开文件夹及重名文件策略。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="how">
+        <p class="eyebrow">核心机制</p>
+        <h2>把三个高频毛刺，<span>一次压平。</span></h2>
+        <p class="sub">
+          不做臃肿的文件管理器，把力气全花在跨平台压缩包最常踩坑的字节细节上。
+        </p>
+
+        <div class="grid">
+          <div>
+            <span class="step-num">01</span>
+            <h3>自研 ZipWriter 精准写标志位</h3>
+            <p>
+              纯 ASCII 名不置多余标志位；非 ASCII 名默认写 <code>UTF-8</code> 并置 <code>0x0800</code>（EFS），macOS、Windows 10/11、Linux、手机原生解压都不乱码。
+            </p>
+          </div>
+          <div>
+            <span class="step-num">02</span>
+            <h3>严格 CP936 + 单条回退 UTF-8</h3>
+            <p>
+              面向旧版中文 Windows 切到 GBK 时，严格按 <code>CP936</code> 写入并附 <code>0x7075</code> Unicode Path；遇到 emoji 或生僻字逐条回退 UTF-8，绝不静默写成 <code>?</code>。
+            </p>
+          </div>
+          <div>
+            <span class="step-num">03</span>
+            <h3>5 种编码自动打分 + 混合解码</h3>
+            <p>
+              解压时自动检测 <code>UTF-8</code>、<code>GBK/GB18030</code>、<code>Big5</code>、<code>Shift-JIS</code>、<code>EUC-KR</code>，并逐条兼容同一包内 UTF-8 与传统编码混合条目。
+            </p>
+          </div>
+          <div>
+            <span class="step-num">04</span>
+            <h3>双向过滤 8 类系统垃圾</h3>
+            <p>
+              压缩和解压默认跳过 <code>.DS_Store</code>、<code>__MACOSX</code>、<code>._*</code>、<code>Thumbs.db</code>、<code>.AppleDouble</code>、<code>.Spotlight-V100</code>、<code>.Trashes</code>、<code>.fseventsd</code>。
+            </p>
+          </div>
+          <div>
+            <span class="step-num">05</span>
+            <h3>同目录就近存，跨目录自动归集</h3>
+            <p>
+              单文件或同文件夹文件直接压在源目录旁；跨多个目录拖入则自动存到 <code>~/Desktop/压缩包输出</code>，完成后打开 Finder 直接选中压缩包。
+            </p>
+          </div>
+          <div>
+            <span class="step-num">06</span>
+            <h3>解压防覆盖与无残留取消</h3>
+            <p>
+              支持重名文件自动编号（<code>name 2.ext</code>）、覆盖或跳过；压缩支持随时取消并自动清理半成品文件，每个条目保留 Unix 权限与 <code>0x5455</code> 时间戳。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="downloads" class="downloads-section">
+        <div class="downloads-head">
+          <img
+            class="downloads-logo"
+            src="./icon.png?v=1.0"
+            alt="轻压 LiteZip 应用图标"
+            width="84"
+            height="84"
+          />
+          <h2>一个通用安装包，<span>体积约 3.2 MB。</span></h2>
+          <p class="sub">
+            当前版本 <strong id="release-version">v1.0</strong>，发布日期
+            <span id="release-date">--</span>。单个 Universal 安装包原生支持 Apple Silicon（M1–M4）与 Intel Mac，要求 macOS 13.0 及以上。
+          </p>
+        </div>
+
+        <div class="download-grid" id="download-grid">
+          <article class="dl-card is-recommended">
+            <div class="dl-top">
+              <div>
+                <h3 class="dl-os">macOS 通用版（Universal）</h3>
+                <p class="dl-arch">原生支持 Apple Silicon（arm64）与 Intel（x86_64）· macOS 13.0+</p>
+              </div>
+              <span class="badge-rec">推荐下载</span>
+            </div>
+            <div class="dl-meta">
+              <span>v1.0</span>
+              <span>DMG</span>
+              <span>约 3.2 MB</span>
+            </div>
+            <div class="dl-actions">
+              <a
+                class="dl-btn"
+                href="./downloads/v1.0/LiteZip_1.0_macos-universal.dmg"
+                download="LiteZip_1.0_macos-universal.dmg"
+              >
+                立即下载 DMG
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="install-notes">
+        <p class="eyebrow">安装说明</p>
+        <h2>首次打开提示处理。</h2>
+        <p class="sub">
+          当前安装包为个人开发未签名版本（ad-hoc），安装到「应用程序」后首次打开按系统提示放行一次即可。
+        </p>
+
+        <div class="grid notes-grid">
+          <div>
+            <h3>方法一：拖拽安装并移除隔离属性</h3>
+            <p>
+              打开 <code>.dmg</code> 将 <code>LiteZip.app</code> 拖入 <code>Applications</code> 文件夹。若双击提示「无法验证开发者」或「已损坏，无法打开」，在终端执行下面这一行命令即可：
+            </p>
+            <div class="install">
+              <code>xattr -cr "/Applications/LiteZip.app"</code>
+              <button
+                type="button"
+                class="copy copy-btn"
+                data-copy='xattr -cr "/Applications/LiteZip.app"'
+              >
+                复制
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <h3>方法二：系统设置放行与架构说明</h3>
+            <p>
+              也可以在双击被拦截后，打开「系统设置 → 隐私与安全性」，在页面底部点击「仍要打开」完成首次放行。
+            </p>
+            <p class="note-extra">
+              通用二进制说明：<code>LiteZip.app</code> 内置 <code>arm64</code> 与 <code>x86_64</code> 双架构可执行文件，无需区分 M 系列或 Intel 芯片，也不需要 Rosetta 转译。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="faq-section">
+        <p class="eyebrow">诚实边界与常见问题</p>
+        <h2>先说清楚边界，<span>再决定是否需要它。</span></h2>
+        <p class="sub">
+          如果你需要处理 <code>.rar</code>、<code>.7z</code>、分卷压缩或带密码加密的压缩包，或者习惯在终端里写脚本批处理，你不需要轻压——它只专注做好标准 <code>.zip</code> 的跨系统中文编码、垃圾清理与无感打包。
+        </p>
+
+        <div class="faq-group">
+          <details class="faq-item" open>
+            <summary>单文件大小和格式有什么硬限制？</summary>
+            <p>
+              轻压写入标准 32-bit ZIP 格式（Deflate / STORE），单个文件大小与压缩包内偏移上限为 <code>4 GB</code>，不支持 ZIP64 超大归档，也暂不提供 <code>.rar</code>、<code>.7z</code> 或密码加密压缩。
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>默认改成 UTF-8 后，发给 Windows 同事真的不乱码吗？</summary>
+            <p>
+              不乱码。Windows 10/11 资源管理器、macOS 归档实用工具、Linux 与手机系统都会优先识别 ZIP 通用标志位里的 <code>bit 11 (0x0800)</code> EFS 标记并按 UTF-8 解码。只有接收方是 Windows 7 等老系统时，才需要在设置里手动切到 <code>GBK / 旧版中文 Windows</code>。
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>选了 GBK 兼容旧版 Windows，文件名里有 emoji 或生僻字会坏吗？</summary>
+            <p>
+              不会。<code>ZipWriter</code> 对传统编码模式采用严格 <code>CP936</code> 校验，同时附带 Info-ZIP Unicode Path（<code>0x7075</code>）扩展字段；如果某一条文件名包含 CP936 无法表示的字符（例如 <code>😀</code> 或 <code>𠮷</code>），该条目会自动回退为 UTF-8 + <code>0x0800</code>，绝不做有损替换写成 <code>?</code>。
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>会读取系统权限、常驻后台或者联网上传数据吗？</summary>
+            <p>
+              都不会。轻压仅访问你主动拖入或通过系统文件面板选中的文件与保存目录，没有菜单栏常驻进程，也不发起任何网络请求，全部处理在本地离线完成。
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>有 Windows 版本吗？</summary>
+            <p>
+              当前仅提供 macOS 13.0+ 原生版本。如果你需要同系列的文档脱敏工具（支持 macOS 与 Windows），可以访问
+              <a class="inline-link" href="http://redaction.wumingai.xyz/" target="_blank" rel="noopener noreferrer">悟鸣文档脱敏专家</a>。
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <section id="contact" class="contact-section">
+        <p class="eyebrow">交流与反馈</p>
+        <h2>联系我，<span>遇到难搞的乱码包直接发我。</span></h2>
+        <p class="sub">
+          如果你手里有自动识别不准的压缩包、奇怪的跨平台编码坑，或有新需求建议，欢迎扫码直接交流，也可以关注公众号获取悟鸣系列工具的持续更新。
+        </p>
+
+        <div class="contact-grid">
+          <div class="contact-card">
+            <span class="contact-tag">微信交流</span>
+            <div class="contact-qr-frame">
+              <img
+                class="contact-qr-img"
+                src="./wechat-qr.jpg"
+                alt="个人微信二维码"
+                width="192"
+                height="192"
+              />
+            </div>
+            <h3>扫码加微信交流</h3>
+            <p>反馈使用体验、提交乱码压缩包样本，或探讨轻压的下一步迭代。</p>
+          </div>
+
+          <div class="contact-card">
+            <span class="contact-tag">微信公众号</span>
+            <div class="contact-qr-frame">
+              <img
+                class="contact-qr-img"
+                src="./official-account-qr.jpg"
+                alt="微信公众号二维码"
+                width="192"
+                height="192"
+              />
+            </div>
+            <h3>关注我的公众号</h3>
+            <p>获取悟鸣系列工具更新、AI 工程实践与实用效率工具分享。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div
+      class="contact-modal-backdrop"
+      id="contact-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="contact-modal-title"
+      hidden
+    >
+      <div class="contact-modal">
+        <div class="contact-modal-header">
+          <h3 id="contact-modal-title">联系我</h3>
+          <button
+            type="button"
+            class="contact-modal-close"
+            id="contact-modal-close"
+            aria-label="关闭联系我弹窗"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="contact-modal-body">
+          <p class="contact-modal-intro">
+            欢迎扫码添加微信交流使用体验与编码问题，或关注公众号获取悟鸣系列工具更新。
+          </p>
+          <div class="contact-modal-grid">
+            <div class="contact-card">
+              <span class="contact-tag">微信交流</span>
+              <div class="contact-qr-frame">
+                <img
+                  class="contact-qr-img"
+                  src="./wechat-qr.jpg"
+                  alt="个人微信二维码"
+                  width="176"
+                  height="176"
+                />
+              </div>
+              <h4>扫码加微信交流</h4>
+              <p>反馈使用体验、提交乱码压缩包样本</p>
+            </div>
+
+            <div class="contact-card">
+              <span class="contact-tag">微信公众号</span>
+              <div class="contact-qr-frame">
+                <img
+                  class="contact-qr-img"
+                  src="./official-account-qr.jpg"
+                  alt="微信公众号二维码"
+                  width="176"
+                  height="176"
+                />
+              </div>
+              <h4>关注我的公众号</h4>
+              <p>获取最新工具更新与工程实战分享</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="lightbox-backdrop"
+      id="preview-lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label="轻压 LiteZip 实机界面高清大图"
+      hidden
+    >
+      <div class="lightbox-inner">
+        <button
+          type="button"
+          class="lightbox-close"
+          id="preview-lightbox-close"
+          aria-label="关闭大图预览"
+        >
+          ✕
+        </button>
+        <img
+          class="lightbox-img"
+          src="./app-preview.png"
+          alt="轻压 LiteZip 实机主界面高清截图"
+        />
+      </div>
+    </div>
+
+    <footer>
+      <div class="wrap">
+        <div class="links">
+          <a href="#demo">编码白盒</a>
+          <a href="#preview">界面预览</a>
+          <a href="#how">核心机制</a>
+          <a href="#downloads">下载</a>
+          <a href="#install-notes">安装说明</a>
+          <a href="#faq">边界与问答</a>
+          <a href="#contact">联系我</a>
+          <a href="http://redaction.wumingai.xyz/" target="_blank" rel="noopener noreferrer">
+            悟鸣文档脱敏专家
+          </a>
+        </div>
+        <div class="legal">
+          <span>轻压 LiteZip · © 2026 wuming</span>
+          <span>macOS 原生 SwiftUI · 完全离线，零数据上传</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js?v=20261209-1" defer></script>
+  </body>
+</html>

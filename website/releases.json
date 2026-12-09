@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "releasedAt": "2026-12-09",
+  "artifacts": [
+    {
+      "id": "macos-universal",
+      "label": "macOS 通用版（Universal）",
+      "subtitle": "原生支持 Apple Silicon（arm64）与 Intel（x86_64）· macOS 13.0+",
+      "format": "DMG",
+      "filename": "LiteZip_1.0_macos-universal.dmg",
+      "url": "./downloads/v1.0/LiteZip_1.0_macos-universal.dmg",
+      "sizeBytes": 3360025,
+      "sizeText": "3.20 MB",
+      "sha256": "348f6a2039b27535f76313bb88bf2b99f957f422170300f6ce675639f3accdfa"
+    }
+  ]
+}
