@@ -6,16 +6,16 @@
     <title>轻压 LiteZip — Mac 上免费、好用的小巧压缩解压工具</title>
     <meta
       name="description"
-      content="Mac 上免费、好用的小巧 ZIP 压缩解压工具。文件拖进去就能打包，发给 Windows 不乱码、不多出隐藏垃圾文件；收到乱码压缩包拖进去自动修好。纯本地运行，无广告、不上传文件。"
+      content="Mac 上免费、好用的小巧 ZIP 压缩解压工具。文件拖进去就能打包，可过滤系统文件，解压前预览中文文件名。纯本地运行，无广告、不上传文件。"
     />
-    <link rel="canonical" href="http://zip.wumingai.xyz/" />
+    <link rel="canonical" href="https://zip.wumingai.xyz/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="轻压 LiteZip — Mac 上免费、好用的小巧压缩解压工具" />
     <meta
       property="og:description"
-      content="安装包只有 3 MB 多，免费、无广告、纯本地不上传。发给 Windows 不乱码、不带隐藏垃圾文件，收到乱码压缩包拖进去自动修好。"
+      content="安装包只有 3 MB 多，免费、无广告、纯本地不上传。打包时过滤系统文件，解压前预览中文文件名。"
     />
-    <meta property="og:image" content="http://zip.wumingai.xyz/app-preview.png" />
+    <meta property="og:image" content="https://zip.wumingai.xyz/app-preview.png" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -23,7 +23,7 @@
           {
             "@type": "WebSite",
             "name": "轻压 LiteZip",
-            "url": "http://zip.wumingai.xyz/"
+            "url": "https://zip.wumingai.xyz/"
           },
           {
             "@type": "SoftwareApplication",
@@ -36,163 +36,56 @@
               "price": "0",
               "priceCurrency": "CNY"
             },
-            "url": "http://zip.wumingai.xyz/",
-            "downloadUrl": "http://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg"
+            "url": "https://zip.wumingai.xyz/",
+            "downloadUrl": "https://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg"
           }
         ]
       }
     </script>
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f7fafc" />
-    <script>
-      (() => {
-        let mode = "light";
-        try {
-          const saved = localStorage.getItem("litezip_theme");
-          if (saved === "light" || saved === "dark") mode = saved;
-        } catch {}
-        const apply = () => {
-          document.documentElement.dataset.theme = mode;
-          const meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.content = mode === "dark" ? "#0f172a" : "#f7fafc";
-          document.querySelectorAll("button.theme-toggle").forEach((btn) => {
-            btn.dataset.mode = mode;
-            const nextLabel = mode === "dark" ? "切换到浅色外观" : "切换到深色外观";
-            btn.title = nextLabel;
-            btn.setAttribute("aria-label", nextLabel);
-          });
-        };
-        window.setThemeMode = (next) => {
-          mode = next === "dark" ? "dark" : "light";
-          try {
-            localStorage.setItem("litezip_theme", mode);
-          } catch {}
-          apply();
-        };
-        window.getThemeMode = () => mode;
-        apply();
-      })();
-    </script>
+    <script src="./theme.js"></script>
     <link rel="icon" type="image/png" href="./icon.png?v=1.0" />
-    <link rel="stylesheet" href="./styles.css?v=20261209-3" />
+    <link rel="stylesheet" href="./styles.css?v=20261212-1" />
   </head>
   <body>
     <nav class="site-nav" id="nav">
       <div class="wrap nav-inner">
-        <a class="brand" href="#top" aria-label="轻压 LiteZip 首页">
+        <a class="brand" href="./index.html" aria-label="轻压 LiteZip 首页">
           <img class="brand-icon" src="./icon.png?v=1.0" alt="" width="28" height="28" />
           <span class="brand-name">轻压</span>
           <span class="brand-en">LiteZip</span>
         </a>
 
-        <div class="nav-links" id="nav-links" aria-label="页面导航">
-          <a href="#features">特点</a>
+        <div class="nav-links" id="nav-links">
+          <a href="./index.html" aria-current="page">首页</a>
+          <a href="./docs/index.html">文档</a>
+          <a href="./releases/index.html">版本发布</a>
           <a href="#install">怎么安装</a>
-          <a href="#faq">常见问题</a>
           <a href="#contact">联系我们</a>
-          <a
-            class="in-menu"
-            href="https://github.com/chujianyun/wm-zip"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub 仓库
-          </a>
+          <a class="in-menu" href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
         </div>
 
         <div class="nav-actions">
-          <a
-            class="icon-btn nav-gh"
-            href="https://github.com/chujianyun/wm-zip"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="GitHub 仓库"
-            aria-label="访问轻压 LiteZip GitHub 仓库"
-          >
+          <a class="icon-btn nav-gh" href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path
-                fill-rule="evenodd"
-                clip-rule="evenodd"
-                d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
-              />
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
             </svg>
           </a>
-
-          <button
-            type="button"
-            class="icon-btn theme-toggle"
-            id="theme-toggle"
-            data-mode="light"
-            title="切换到深色外观"
-            aria-label="切换到深色外观"
-          >
-            <svg
-              class="icon-moon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
+          <button type="button" class="icon-btn theme-toggle" id="theme-toggle" aria-label="切换到深色外观">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
             </svg>
-            <svg
-              class="icon-sun"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
-              />
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
             </svg>
           </button>
-
-          <a
-            class="nav-dl"
-            id="nav-download-btn"
-            href="./downloads/v1.0/LiteZip_1.0_macos-universal.dmg"
-            download="LiteZip_1.0_macos-universal.dmg"
-          >
-            免费下载
-          </a>
-
-          <button
-            type="button"
-            class="icon-btn nav-menu-btn"
-            id="nav-menu-btn"
-            aria-expanded="false"
-            aria-controls="nav-links"
-            aria-label="展开导航菜单"
-          >
-            <svg
-              class="i-open"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-            <svg
-              class="i-close"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <path d="M6 6l12 12M18 6l-12 12" />
+          <a class="nav-training" href="https://training.wumingai.xyz/" target="_blank" rel="noopener noreferrer">悟鸣官网<span aria-hidden="true"> ↗</span></a>
+          <a class="nav-dl" id="nav-download-btn" href="https://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg" download="LiteZip_1.0_macos-universal.dmg"><span>免费</span>下载</a>
+          <button type="button" class="icon-btn nav-menu-btn" id="nav-menu-btn" aria-expanded="false" aria-controls="nav-links" aria-label="导航菜单">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path class="i-open" d="M4 7h16M4 12h16M4 17h16" />
+              <path class="i-close" d="M6 6l12 12M18 6l-12 12" />
             </svg>
           </button>
         </div>
@@ -211,15 +104,15 @@
           <h1>Mac 上免费、好用的<br />小巧压缩与解压工具</h1>
 
           <p class="hero-sub">
-            文件拖进去就能打包，发给 Windows 电脑不乱码、不多出多余隐藏文件；<br class="desktop-br" />
-            收到乱码 ZIP 压缩包拖进去自动修好，干净无广告。
+            发给 Windows 同事的 ZIP，打包时就能过滤 Mac 系统文件。<br class="desktop-br" />
+            收到的 ZIP 文件名乱码？先预览，确认中文显示正确再解压。
           </p>
 
           <div class="hero-cta-wrap">
             <a
               class="btn-primary"
               id="primary-download-btn"
-              href="./downloads/v1.0/LiteZip_1.0_macos-universal.dmg"
+              href="https://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg"
               download="LiteZip_1.0_macos-universal.dmg"
             >
               <svg
@@ -256,8 +149,8 @@
           </div>
 
           <p class="hero-meta" id="hero-meta">
-            版本 <span id="hero-version">v1.0</span> · 安装包仅
-            <span id="hero-size">3.2 MB</span>（比一张照片还小）· 苹果芯片与 Intel 电脑都支持（macOS 13 及以上）· 无需注册
+            <a href="./releases/index.html#v1.0">版本 <span id="hero-version">v1.0</span></a> · 安装包仅
+            <span id="hero-size">3.20 MB</span> · 苹果芯片与 Intel 电脑都支持（macOS 13 及以上）· 无需注册
           </p>
 
           <p class="env-notice" id="env-notice" hidden></p>
@@ -316,7 +209,7 @@
 
             <div class="fix-strip" aria-label="乱码自动修复示意">
               <div class="fix-strip-head">
-                <span class="fix-strip-title">平时收到这样的乱码 ZIP，拖进轻压就能自动修回正常名字</span>
+                <span class="fix-strip-title">收到乱码 ZIP，先对照预览里的文件名</span>
               </div>
               <div class="fix-examples">
                 <div class="fix-pair">
@@ -360,9 +253,9 @@
                   <path d="M9.5 13.5l2 2 4-4" />
                 </svg>
               </div>
-              <h3>发给 Windows 不乱码、不多垃圾文件</h3>
+              <h3>打包给 Windows，过滤系统文件</h3>
               <p>
-                Mac 自带压缩发给 Windows 同事，对方常会看到一堆没用的隐藏文件。轻压打包时会自动清干净，中文文件名在 Windows、Mac 和手机上都正常显示。
+                默认使用 UTF-8 文件名，自动过滤 .DS_Store 等系统文件。对方用旧版中文 Windows 时，可以改用 GBK。
               </p>
             </article>
 
@@ -373,9 +266,9 @@
                   <path d="M5 18h14" />
                 </svg>
               </div>
-              <h3>收到乱码压缩包，拖进去自动修好</h3>
+              <h3>文件名乱码，先预览再解压</h3>
               <p>
-                不管对方是 Windows 简体中文、繁体中文还是日韩电脑打的 ZIP 包，拖进「解压文件」就能自动认出文字，解压前先预览正常文件名，满意再一键解压。
+                把 ZIP 拖进「解压文件」，轻压会尝试识别文件名编码。中文、日文或韩文显示有误时，可以手动切换编码，对照预览。
               </p>
             </article>
 
@@ -415,7 +308,7 @@
             <p class="eyebrow">怎么安装与使用</p>
             <h2>3 步装好，马上就能用</h2>
             <p class="section-sub">
-              几秒钟就能装完。第一次打开如果 Mac 弹出安全提示，按第 2 步点两下就能放心打开。
+              也可以查看<a href="./docs/index.html">快速开始</a>，了解首次打开和 ZIP 收发步骤。
             </p>
           </div>
 
@@ -433,20 +326,8 @@
             <li class="step-card step-card-highlight">
               <span class="step-num" aria-hidden="true">2</span>
               <div class="step-body">
-                <h3>第一次打开若弹出「无法验证开发者」，点两下放行即可</h3>
-                <p>
-                  因为轻压是免费独立工具，未上架苹果商店，首次打开时 Mac 可能会弹一次正常的安全提醒。按下面<strong>任意一种方法</strong>点一次，以后打开都不会再问：
-                </p>
-                <div class="allow-methods">
-                  <div class="allow-method">
-                    <h4 class="allow-title">方法一（最简单）</h4>
-                    <p>打开「访达」→ 点左侧「应用程序」→ <strong>右键点击「轻压」</strong> → 选「打开」→ 在弹窗里点「打开」。</p>
-                  </div>
-                  <div class="allow-method">
-                    <h4 class="allow-title">方法二（如果刚刚双击被拦住了）</h4>
-                    <p>先点弹窗里的「好 / 完成」→ 打开「系统设置」→ 左侧点「隐私与安全性」→ 往下拉，点轻压旁边的<strong>「仍要打开」</strong>。</p>
-                  </div>
-                </div>
+                <h3>从「应用程序」打开轻压</h3>
+                <p>如果 macOS 提示无法验证开发者，先<a href="./releases/index.html#verify">核对安装包</a>。确认来源可信后，在「系统设置」的「隐私与安全性」中找到轻压，点「仍要打开」。</p>
               </div>
             </li>
 
@@ -465,18 +346,8 @@
             <summary>如果系统提示「已损坏，无法打开」或你想核对安装包校验值（可选）</summary>
             <div class="advanced-body">
               <p>
-                部分较新的 macOS 系统对未上架应用可能会显示「已损坏，无法打开」，这并不是安装包真的坏了。你可以打开 Mac 自带的「终端」应用，粘贴并回车执行下面这一行命令即可正常打开：
+                如果提示已损坏，请先停止安装，重新下载并<a href="./releases/index.html#verify">核对 SHA-256</a>。仍无法打开时，请<a href="#contact">联系我们</a>。
               </p>
-              <div class="cmd-row">
-                <code>xattr -cr "/Applications/LiteZip.app"</code>
-                <button
-                  type="button"
-                  class="copy-btn"
-                  data-copy='xattr -cr "/Applications/LiteZip.app"'
-                >
-                  复制命令
-                </button>
-              </div>
               <p class="checksum-line" id="checksum-line">
                 当前版本：<span id="checksum-version">v1.0</span>（发布于
                 <span id="checksum-date">2026-12-09</span>）· 文件校验值（SHA-256）：<code id="checksum-sha">348f6a2039b27535f76313bb88bf2b99f957f422170300f6ce675639f3accdfa</code>
@@ -519,14 +390,14 @@
             <details class="faq-item">
               <summary>支持哪些压缩包？能解压 RAR、7z 或带密码的压缩包吗？</summary>
               <p>
-                轻压目前专注做好日常最常见的标准 ZIP 压缩与解压（单个文件最大支持 4 GB），暂不支持 RAR、7z、分卷压缩或带密码加密的压缩包。如果你的日常需求主要是工作文档、照片和普通 ZIP 收发，轻压会非常轻巧顺手。
+                轻压目前专注做好日常最常见的标准 ZIP 压缩与解压（不支持 ZIP64，单个文件需小于 4 GiB），暂不支持 RAR、7z、分卷压缩或带密码加密的压缩包。如果你的日常需求主要是工作文档、照片和普通 ZIP 收发，轻压会非常轻巧顺手。
               </p>
             </details>
 
             <details class="faq-item">
               <summary>首次打开时 Mac 弹出安全提醒，是不是软件有问题？</summary>
               <p>
-                不是软件有问题，请放心。这是苹果系统对所有未上架 App Store 的独立免费软件都会弹出的默认提醒。按上面「怎么安装」第 2 步点一下「仍要打开」就能正常使用；你也可以随时点页脚的 GitHub 链接查看全部公开源码。
+                请先核对安装包来源和校验值，再按<a href="./docs/index.html#first-launch">首次打开说明</a>处理。若系统提示有恶意软件，请停止打开。
               </p>
             </details>
           </div>
@@ -543,7 +414,7 @@
             <a
               class="btn-primary"
               id="bottom-download-btn"
-              href="./downloads/v1.0/LiteZip_1.0_macos-universal.dmg"
+              href="https://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg"
               download="LiteZip_1.0_macos-universal.dmg"
             >
               <svg
@@ -560,7 +431,7 @@
               <span>免费下载 Mac 版</span>
             </a>
             <p class="bottom-cta-meta">
-              <span id="bottom-version">v1.0</span> · <span id="bottom-size">3.2 MB</span> · 适用于 macOS 13 及以上
+              <span id="bottom-version">v1.0</span> · <span id="bottom-size">3.20 MB</span> · 适用于 macOS 13 及以上
             </p>
           </div>
         </div>
@@ -656,9 +527,12 @@
         </div>
 
         <div class="footer-links">
+          <a href="./docs/index.html">文档</a>
+          <a href="./releases/index.html">版本发布</a>
           <a href="#features">特点</a>
           <a href="#install">怎么安装</a>
           <a href="#faq">常见问题</a>
+          <a href="./docs/faq/index.html">故障排查与反馈</a>
           <a href="#contact">联系我们</a>
           <button type="button" class="footer-link-btn" data-open-contact>
             扫码联系
@@ -672,7 +546,7 @@
           <a href="https://github.com/chujianyun/wm-zip/issues" target="_blank" rel="noopener noreferrer">
             Issues
           </a>
-          <a href="http://redaction.wumingai.xyz/" target="_blank" rel="noopener noreferrer">
+          <a href="https://redaction.wumingai.xyz/" target="_blank" rel="noopener noreferrer">
             悟鸣文档脱敏专家
           </a>
         </div>
@@ -783,6 +657,6 @@
       </div>
     </div>
 
-    <script src="./app.js?v=20261209-2" defer></script>
+    <script src="./app.js?v=20261212-1" defer></script>
   </body>
 </html>

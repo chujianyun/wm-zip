@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>版本发布 · 轻压 LiteZip</title>
+    <meta name="description" content="轻压 LiteZip 正式版的发布日期、功能、macOS 通用安装包与 SHA-256 校验值。" />
+    <link rel="canonical" href="https://zip.wumingai.xyz/releases/" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7fafc" />
+    <script src="../theme.js"></script>
+    <link rel="icon" type="image/png" href="../icon.png?v=1.0" />
+    <link rel="stylesheet" href="../styles.css?v=20261212-1" />
+    <link rel="stylesheet" href="../docs.css?v=20261212-1" />
+  </head>
+  <body>
+    <nav class="site-nav" id="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="../index.html" aria-label="轻压 LiteZip 首页">
+          <img class="brand-icon" src="../icon.png?v=1.0" alt="" width="28" height="28" />
+          <span class="brand-name">轻压</span>
+          <span class="brand-en">LiteZip</span>
+        </a>
+
+        <div class="nav-links" id="nav-links">
+          <a href="../index.html">首页</a>
+          <a href="../docs/index.html">文档</a>
+          <a href="../releases/index.html" aria-current="page">版本发布</a>
+          <a href="../index.html#install">怎么安装</a>
+          <a href="../index.html#contact">联系我们</a>
+          <a class="in-menu" href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        </div>
+
+        <div class="nav-actions">
+          <a class="icon-btn nav-gh" href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+            </svg>
+          </a>
+          <button type="button" class="icon-btn theme-toggle" id="theme-toggle" aria-label="切换到深色外观">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+          <a class="nav-training" href="https://training.wumingai.xyz/" target="_blank" rel="noopener noreferrer">悟鸣官网<span aria-hidden="true"> ↗</span></a>
+          <a class="nav-dl" id="nav-download-btn" href="https://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg" download="LiteZip_1.0_macos-universal.dmg"><span>免费</span>下载</a>
+          <button type="button" class="icon-btn nav-menu-btn" id="nav-menu-btn" aria-expanded="false" aria-controls="nav-links" aria-label="导航菜单">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path class="i-open" d="M4 7h16M4 12h16M4 17h16" />
+              <path class="i-close" d="M6 6l12 12M18 6l-12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="wrap releases">
+      <header>
+        <h1>版本发布</h1>
+        <p class="lede">轻压 LiteZip 的正式版记录。苹果芯片和 Intel Mac 使用同一个安装包。</p>
+        <div class="release-actions">
+          <a class="btn-primary" href="https://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg" download="LiteZip_1.0_macos-universal.dmg">下载 v1.0 · 3.20 MB</a>
+          <a class="btn-ghost" href="../docs/index.html">阅读使用文档</a>
+        </div>
+      </header>
+
+      <article id="v1.0" class="release">
+        <div class="release-meta">
+          <a href="#v1.0">v1.0</a>
+          <span>最新版</span>
+          <time datetime="2026-12-09">2026 年 12 月 9 日</time>
+        </div>
+        <div class="prose">
+          <h2>在 Mac 上打包，解压前先核对文件名</h2>
+          <p>轻压 v1.0 支持在本机压缩和解压标准 ZIP，无需注册，断网也能使用。</p>
+          <ul>
+            <li><strong>给 Windows 发文件</strong>时，默认使用 UTF-8 文件名。对方用旧版中文 Windows 时，可以切换为 GBK。</li>
+            <li><strong>收到乱码 ZIP</strong>时，可切换中文、日文或韩文编码，确认文件名后再解压。</li>
+            <li><strong>过滤系统文件</strong>默认开启，打包和解压时都会跳过 <code>.DS_Store</code>、<code>__MACOSX</code> 等项目。</li>
+            <li><strong>保存与重名处理</strong>支持按来源目录保存 ZIP。解压遇到同名文件时，可自动重命名、跳过或覆盖。</li>
+          </ul>
+          <h2 id="verify">下载与校验</h2>
+          <p>macOS 13.0 及以上 · Universal（Apple Silicon / Intel）</p>
+          <p><a href="https://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg" download="LiteZip_1.0_macos-universal.dmg">LiteZip_1.0_macos-universal.dmg</a><br />3.20 MB（3,360,025 字节）</p>
+          <div class="digest" translate="no">
+            <strong>SHA-256</strong>
+            <button type="button" class="copy-btn" aria-live="polite">复制校验值</button>
+            <code>348f6a2039b27535f76313bb88bf2b99f957f422170300f6ce675639f3accdfa</code>
+          </div>
+          <p>在 Mac 的「终端」输入 <code>shasum -a 256</code>，补一个空格，再把下载的 DMG 拖进终端，按回车。将输出开头的 64 位字符与上方逐一比对。如果不一致，请停止安装并重新下载。</p>
+          <p><a href="../docs/index.html#first-launch">首次打开说明</a> · <a href="../releases.json">查看发布清单</a></p>
+        </div>
+      </article>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div class="footer-brand">
+          <img src="../icon.png?v=1.0" alt="" width="20" height="20" />
+          <span>轻压 LiteZip · © 2026 悟鸣</span>
+        </div>
+        <div class="footer-links">
+          <a href="../index.html">首页</a>
+          <a href="../docs/index.html">文档</a>
+          <a href="../releases/index.html">版本发布</a>
+          <a href="../index.html#contact">联系我们</a>
+          <a href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+    </footer>
+    <script src="../app.js?v=20261212-1" defer></script>
+  </body>
+</html>

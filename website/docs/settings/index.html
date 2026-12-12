@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>编码与保存设置 · 轻压 LiteZip 文档</title>
+    <meta name="description" content="查看默认文件名编码、保存位置、系统文件过滤和重名处理规则。" />
+    <link rel="canonical" href="https://zip.wumingai.xyz/docs/settings/" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7fafc" />
+    <script src="../../theme.js"></script>
+    <link rel="icon" type="image/png" href="../../icon.png?v=1.0" />
+    <link rel="stylesheet" href="../../styles.css?v=20261212-1" />
+    <link rel="stylesheet" href="../../docs.css?v=20261212-1" />
+  </head>
+  <body>
+    <nav class="site-nav" id="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="../../index.html" aria-label="轻压 LiteZip 首页">
+          <img class="brand-icon" src="../../icon.png?v=1.0" alt="" width="28" height="28" />
+          <span class="brand-name">轻压</span>
+          <span class="brand-en">LiteZip</span>
+        </a>
+
+        <div class="nav-links" id="nav-links">
+          <a href="../../index.html">首页</a>
+          <a href="../../docs/index.html" aria-current="page">文档</a>
+          <a href="../../releases/index.html">版本发布</a>
+          <a href="../../index.html#install">怎么安装</a>
+          <a href="../../index.html#contact">联系我们</a>
+          <a class="in-menu" href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        </div>
+
+        <div class="nav-actions">
+          <a class="icon-btn nav-gh" href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+            </svg>
+          </a>
+          <button type="button" class="icon-btn theme-toggle" id="theme-toggle" aria-label="切换到深色外观">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+          <a class="nav-training" href="https://training.wumingai.xyz/" target="_blank" rel="noopener noreferrer">悟鸣官网<span aria-hidden="true"> ↗</span></a>
+          <a class="nav-dl" id="nav-download-btn" href="https://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg" download="LiteZip_1.0_macos-universal.dmg"><span>免费</span>下载</a>
+          <button type="button" class="icon-btn nav-menu-btn" id="nav-menu-btn" aria-expanded="false" aria-controls="nav-links" aria-label="导航菜单">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path class="i-open" d="M4 7h16M4 12h16M4 17h16" />
+              <path class="i-close" d="M6 6l12 12M18 6l-12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="toc-bar">
+      <button type="button" id="toc-toggle" aria-haspopup="dialog" aria-controls="toc-dialog" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h12M3 19h15" /></svg>
+        文档目录
+      </button>
+      <span>编码与保存设置</span>
+    </div>
+    <dialog id="toc-dialog" aria-label="文档目录"></dialog>
+    <main class="wrap doc-shell">
+      <aside class="doc-sidebar">
+        <nav id="doc-nav" aria-label="文档目录">
+          <div class="toc-head">文档<button type="button" class="icon-btn" aria-label="关闭目录">✕</button></div>
+          <a href="../../docs/index.html">快速开始</a>
+          <a href="../../docs/guide/index.html">打包与解压</a>
+          <a href="../../docs/settings/index.html" aria-current="page">编码与保存设置</a>
+          <div class="subnav">
+            <a href="#encoding">默认文件名编码</a>
+            <a href="#save">文件保存到哪里</a>
+            <a href="#filter">过滤系统文件</a>
+            <a href="#conflicts">遇到重名文件</a>
+          </div>
+          <a href="../../docs/faq/index.html">常见问题与反馈</a>
+          <a href="../../docs/preview/index.html">本地试用 · 尚未发布</a>
+          <hr />
+          <a href="../../releases/index.html">版本发布记录</a>
+          <a href="https://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg" download="LiteZip_1.0_macos-universal.dmg">下载正式版 v1.0</a>
+        </nav>
+      </aside>
+      <article class="prose">
+        <p class="eyebrow">使用文档 · v1.0</p>
+        <h1>编码与保存设置</h1>
+        <p class="lede">点窗口右上角的齿轮，或按 <kbd>⌘</kbd> + <kbd>,</kbd> 打开「设置」。修改后关掉设置窗口即可。</p>
+        <h2 id="encoding">默认文件名编码</h2>
+        <p>「压缩」里的「默认文件名编码」决定新 ZIP 怎样保存文件名。日常用「自动 · 推荐」，遇到旧软件再按需指定。解压时的「手动更改」只影响正在预览的压缩包。</p>
+        <dl class="choices">
+          <dt>自动 / UTF-8</dt><dd>日常发给 Windows 10、11 和 Mac。</dd>
+          <dt>GBK</dt><dd>接收方用旧版简体中文 Windows 工具。</dd>
+          <dt>Big5 / Shift-JIS / EUC-KR</dt><dd>分别适用于要求繁体中文、日文或韩文传统编码的工具。</dd>
+        </dl>
+        <p>「压缩等级」默认选「标准（推荐）」。只想把照片或视频合成一个包，可以选「极速」，它只打包，不压缩。</p>
+        <h2 id="save">文件保存到哪里</h2>
+        <ul>
+          <li><strong>同一目录打包</strong>时，ZIP 就在所选文件或文件夹旁边。即使只选了一个文件夹，也要到它的上一级找。</li>
+          <li><strong>跨目录打包</strong>时，默认放在桌面的「压缩包输出」里。要换位置，在「保存位置」里点「默认保存目录」旁的「浏览…」。</li>
+          <li><strong>解压</strong>时，轻压会使用 ZIP 旁边的同名文件夹。例如「下载」里的 <code>资料.zip</code> 会解压到「下载」里的「资料」文件夹。</li>
+        </ul>
+        <p>默认开启「完成后自动打开文件夹」。关掉后，可以从窗口里的「已压缩到」或「已解压到」查看路径。</p>
+        <h2 id="filter">过滤系统文件</h2>
+        <p>默认情况下，轻压会跳过 <code>.DS_Store</code>、<code>__MACOSX</code>、<code>._</code> 开头的文件和 <code>Thumbs.db</code> 等系统项目，保留磁盘上的源文件。</p>
+        <p>需要保留这些项目时，打包前在「智能清理」关闭「排除系统垃圾文件」，解压前在「解压」关闭「忽略 __MACOSX 与 .DS_Store」。两处开关分别生效。</p>
+        <h2 id="conflicts">遇到重名文件</h2>
+        <p>打包时如果已有 <code>资料.zip</code>，新包会命名为 <code>资料 2.zip</code>。解压时如果目标文件夹里已有同名文件，可在「解压」的「重名文件处理」中选择处理方式。</p>
+        <ul>
+          <li><strong>自动重命名（推荐）</strong>会给新文件加编号，两份都保留。</li>
+          <li><strong>跳过不解压</strong>会保留已有文件，跳过包内的同名文件。</li>
+          <li><strong>覆盖已有文件</strong>会用包内文件替换旧文件。请先备份重要内容。</li>
+        </ul>
+        <nav class="pager" aria-label="文档翻页">
+          <a href="../../docs/guide/index.html"><small>上一篇</small>打包与解压</a>
+          <a href="../../docs/faq/index.html"><small>下一篇</small>常见问题与反馈</a>
+        </nav>
+      </article>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div class="footer-brand">
+          <img src="../../icon.png?v=1.0" alt="" width="20" height="20" />
+          <span>轻压 LiteZip · © 2026 悟鸣</span>
+        </div>
+        <div class="footer-links">
+          <a href="../../index.html">首页</a>
+          <a href="../../docs/index.html">文档</a>
+          <a href="../../releases/index.html">版本发布</a>
+          <a href="../../index.html#contact">联系我们</a>
+          <a href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+    </footer>
+    <script src="../../app.js?v=20261212-1" defer></script>
+  </body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>常见问题与反馈 · 轻压 LiteZip 文档</title>
+    <meta name="description" content="了解 ZIP 格式和大小限制，排查文件名乱码、保存位置及安装问题。" />
+    <link rel="canonical" href="https://zip.wumingai.xyz/docs/faq/" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7fafc" />
+    <script src="../../theme.js"></script>
+    <link rel="icon" type="image/png" href="../../icon.png?v=1.0" />
+    <link rel="stylesheet" href="../../styles.css?v=20261212-1" />
+    <link rel="stylesheet" href="../../docs.css?v=20261212-1" />
+  </head>
+  <body>
+    <nav class="site-nav" id="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="../../index.html" aria-label="轻压 LiteZip 首页">
+          <img class="brand-icon" src="../../icon.png?v=1.0" alt="" width="28" height="28" />
+          <span class="brand-name">轻压</span>
+          <span class="brand-en">LiteZip</span>
+        </a>
+
+        <div class="nav-links" id="nav-links">
+          <a href="../../index.html">首页</a>
+          <a href="../../docs/index.html" aria-current="page">文档</a>
+          <a href="../../releases/index.html">版本发布</a>
+          <a href="../../index.html#install">怎么安装</a>
+          <a href="../../index.html#contact">联系我们</a>
+          <a class="in-menu" href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        </div>
+
+        <div class="nav-actions">
+          <a class="icon-btn nav-gh" href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+            </svg>
+          </a>
+          <button type="button" class="icon-btn theme-toggle" id="theme-toggle" aria-label="切换到深色外观">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+          <a class="nav-training" href="https://training.wumingai.xyz/" target="_blank" rel="noopener noreferrer">悟鸣官网<span aria-hidden="true"> ↗</span></a>
+          <a class="nav-dl" id="nav-download-btn" href="https://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg" download="LiteZip_1.0_macos-universal.dmg"><span>免费</span>下载</a>
+          <button type="button" class="icon-btn nav-menu-btn" id="nav-menu-btn" aria-expanded="false" aria-controls="nav-links" aria-label="导航菜单">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path class="i-open" d="M4 7h16M4 12h16M4 17h16" />
+              <path class="i-close" d="M6 6l12 12M18 6l-12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="toc-bar">
+      <button type="button" id="toc-toggle" aria-haspopup="dialog" aria-controls="toc-dialog" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h12M3 19h15" /></svg>
+        文档目录
+      </button>
+      <span>常见问题与反馈</span>
+    </div>
+    <dialog id="toc-dialog" aria-label="文档目录"></dialog>
+    <main class="wrap doc-shell">
+      <aside class="doc-sidebar">
+        <nav id="doc-nav" aria-label="文档目录">
+          <div class="toc-head">文档<button type="button" class="icon-btn" aria-label="关闭目录">✕</button></div>
+          <a href="../../docs/index.html">快速开始</a>
+          <a href="../../docs/guide/index.html">打包与解压</a>
+          <a href="../../docs/settings/index.html">编码与保存设置</a>
+          <a href="../../docs/faq/index.html" aria-current="page">常见问题与反馈</a>
+          <div class="subnav">
+            <a href="#formats">支持哪些格式和大小？</a>
+            <a href="#garbled">换了编码，为什么还是乱码？</a>
+            <a href="#missing">为什么找不到刚生成的 ZIP？</a>
+            <a href="#privacy">文件会上传吗？</a>
+            <a href="#feedback">怎样反馈问题？</a>
+          </div>
+          <a href="../../docs/preview/index.html">本地试用 · 尚未发布</a>
+          <hr />
+          <a href="../../releases/index.html">版本发布记录</a>
+          <a href="https://zip.wumingai.xyz/downloads/v1.0/LiteZip_1.0_macos-universal.dmg" download="LiteZip_1.0_macos-universal.dmg">下载正式版 v1.0</a>
+        </nav>
+      </aside>
+      <article class="prose">
+        <p class="eyebrow">使用文档 · v1.0</p>
+        <h1>常见问题与反馈</h1>
+        <p class="lede">遇到问题时，先确认压缩包格式，再看预览中的文件名和保存路径。</p>
+        <h2 id="formats">支持哪些格式和大小？</h2>
+        <p>轻压 v1.0 用于普通 ZIP。暂不支持 RAR、7z、tar、加密 ZIP、分卷包或 ZIP64。改扩展名无法转换格式。</p>
+        <p>打包时单个文件要小于 4 GiB，整个包也受传统 ZIP 的大小和条目数限制。资料接近 4 GiB 时，可以分成几个独立的 ZIP。单个大文件无法拆开时，请改用支持 ZIP64 的工具。</p>
+        <h2 id="garbled">换了编码，为什么还是乱码？</h2>
+        <p>先确认是文件名乱码，还是打开文件后正文乱码。轻压只处理文件名。正文乱码时，请在打开文档的软件里选择正确的文本编码。</p>
+        <p>如果<a href="../../docs/guide/index.html#extract">切换预览编码</a>后文件名依然是问号，原始名称可能在打包时已经丢失。请发件人从原文件重新打包，使用 UTF-8 文件名。</p>
+        <h2 id="missing">为什么找不到刚生成的 ZIP？</h2>
+        <p>同一目录的文件会打包到原处。只有跨目录选择文件时，才会用「默认保存目录」。请查看<a href="../../docs/settings/index.html#save">保存位置</a>，并确认目标文件夹允许写入。</p>
+        <h2 id="privacy">文件会上传吗？</h2>
+        <p>压缩、文件名预览和解压都在 Mac 上完成，断网也可使用。Windows 用户可以接收 ZIP，轻压应用本身需要 macOS 13 或更高版本。</p>
+        <h2 id="feedback">怎样反馈问题？</h2>
+        <p>可以<a href="../../index.html#contact">扫码联系悟鸣</a>，或到 <a href="https://github.com/chujianyun/wm-zip/issues" target="_blank" rel="noopener noreferrer">GitHub 提交 Issue</a>。请说明 macOS 和轻压版本、压缩包来自哪个系统、操作步骤、试过的编码及报错原文。</p>
+        <p>公开反馈前请遮住截图中的个人信息。需要复现乱码时，用同样的文件名规则和空白文档制作示例，避免发送真实业务资料。</p>
+        <nav class="pager" aria-label="文档翻页">
+          <a href="../../docs/settings/index.html"><small>上一篇</small>编码与保存设置</a>
+          <a href="../../docs/preview/index.html"><small>下一篇</small>本地试用 · 尚未发布</a>
+        </nav>
+      </article>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div class="footer-brand">
+          <img src="../../icon.png?v=1.0" alt="" width="20" height="20" />
+          <span>轻压 LiteZip · © 2026 悟鸣</span>
+        </div>
+        <div class="footer-links">
+          <a href="../../index.html">首页</a>
+          <a href="../../docs/index.html">文档</a>
+          <a href="../../releases/index.html">版本发布</a>
+          <a href="../../index.html#contact">联系我们</a>
+          <a href="https://github.com/chujianyun/wm-zip" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+    </footer>
+    <script src="../../app.js?v=20261212-1" defer></script>
+  </body>
+</html>

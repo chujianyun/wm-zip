@@ -1,4 +1,11 @@
 (function () {
+  // Explicit index files also work when the site is opened directly in Finder.
+  if (location.protocol !== "file:") {
+    document.querySelectorAll('a[href*="index.html"]').forEach((link) => {
+      link.href = link.href.replace(/\/index\.html(?=#|$)/, "/");
+    });
+  }
+
   // 1. Sticky nav shadow & mobile drawer
   const nav = document.getElementById("nav");
   const navMenuBtn = document.getElementById("nav-menu-btn");
@@ -19,13 +26,59 @@
     });
   }
 
-  if (navLinks && nav && navMenuBtn) {
-    navLinks.querySelectorAll("a").forEach((a) => {
-      a.addEventListener("click", () => {
-        nav.classList.remove("open");
-        navMenuBtn.setAttribute("aria-expanded", "false");
-      });
+  function closeMenu() {
+    nav.classList.remove("open");
+    navMenuBtn.setAttribute("aria-expanded", "false");
+  }
+  document.addEventListener("click", (event) => {
+    if (!nav.contains(event.target) || navLinks.contains(event.target)) closeMenu();
+  });
+
+  // Keep one set of document links for both the sidebar and the modal drawer.
+  const toc = document.getElementById("doc-nav");
+  if (toc) {
+    const sidebar = toc.parentElement;
+    const dialog = document.getElementById("toc-dialog");
+    const toggle = document.getElementById("toc-toggle");
+    const links = [...toc.querySelectorAll(".subnav a")];
+    const sections = links.map((link) => document.getElementById(link.hash.slice(1)));
+
+    toggle.addEventListener("click", () => {
+      dialog.append(toc);
+      dialog.showModal();
+      toggle.setAttribute("aria-expanded", "true");
     });
+    dialog.addEventListener("click", (event) => {
+      if (event.target.closest("button, a") || event.clientX > dialog.getBoundingClientRect().right) {
+        dialog.close();
+      }
+    });
+    dialog.addEventListener("close", () => {
+      sidebar.append(toc);
+      toggle.setAttribute("aria-expanded", "false");
+    });
+    matchMedia("(max-width: 820px)").addEventListener("change", () => dialog.close());
+
+    function markSection() {
+      const atEnd = window.scrollY > 0 && window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+      const target = document.getElementById(location.hash.slice(1));
+      let active = sections[0];
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= 145) active = section;
+      }
+      if (atEnd) {
+        active = sections.includes(target) && target.getBoundingClientRect().top >= 80
+          ? target : sections[sections.length - 1];
+      }
+      links.forEach((link, i) => {
+        if (sections[i] === active) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      });
+    }
+    ["scroll", "hashchange", "resize", "pageshow"].forEach((event) => {
+      window.addEventListener(event, markSection, { passive: true });
+    });
+    markSection();
   }
 
   // 2. Light / Dark theme toggle (defaults to light)
@@ -38,20 +91,21 @@
     });
   }
 
-  // 3. Copy command button (inside optional collapsed section)
-  document.querySelectorAll(".copy-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const text = btn.dataset.copy || "";
+  // 3. Offer text selection when the browser disallows clipboard access.
+  const copy = document.querySelector(".digest .copy-btn");
+  if (copy) {
+    const hash = document.querySelector(".digest code");
+    copy.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(text);
-        const prev = btn.textContent;
-        btn.textContent = "已复制";
-        setTimeout(() => {
-          btn.textContent = prev;
-        }, 1600);
-      } catch (_) {}
+        await navigator.clipboard.writeText(hash.firstChild.nodeValue);
+        copy.textContent = "已复制";
+      } catch {
+        window.getSelection().selectAllChildren(hash);
+        copy.textContent = "已选中，请手动复制";
+      }
+      setTimeout(() => { copy.textContent = "复制校验值"; }, 2000);
     });
-  });
+  }
 
   // 4. Gentle OS notice (non-Mac visitors get a friendly reminder)
   function showGentleEnvNotice() {
@@ -100,7 +154,7 @@
       ["primary-download-btn", "nav-download-btn", "bottom-download-btn"].forEach((id) => {
         const link = document.getElementById(id);
         if (!link) return;
-        link.href = primary.url;
+        link.href = new URL(primary.url, "https://zip.wumingai.xyz/").href;
         if (primary.filename) {
           link.setAttribute("download", primary.filename);
         }
@@ -110,6 +164,7 @@
 
   async function initReleaseInfo() {
     showGentleEnvNotice();
+    if (!document.getElementById("hero-version") || location.protocol === "file:") return;
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
     try {
@@ -182,8 +237,8 @@
       closeContactModal();
       closePreviewLightbox();
       if (nav && nav.classList.contains("open")) {
-        nav.classList.remove("open");
-        if (navMenuBtn) navMenuBtn.setAttribute("aria-expanded", "false");
+        closeMenu();
+        navMenuBtn.focus();
       }
     }
   });

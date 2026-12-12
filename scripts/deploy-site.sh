@@ -75,7 +75,7 @@ RELEASED_AT="$(date +%Y-%m-%d)"
 DMG_NAME="LiteZip_${VERSION}_macos-universal.dmg"
 DMG_SRC="${DIST_DIR}/${DMG_NAME}"
 
-echo "==> Product: 轻压 LiteZip | Version: v${VERSION} | Date: ${RELEASED_AT}"
+echo "==> Product: 轻压 LiteZip | Version: v${VERSION}"
 
 if [[ "$DO_BUILD" -eq 1 ]]; then
   echo "==> Building macOS Universal (arm64 + x86_64) Release binary..."
@@ -100,11 +100,32 @@ if [[ ! -f "$DMG_SRC" ]]; then
   exit 1
 fi
 
+# Re-staging the website must preserve the original release date and binary.
+RELEASED_AT="$(python3 - "$WEBSITE_DIR/releases.json" "$VERSION" "$DMG_SRC" "$RELEASED_AT" <<'PYDATE'
+import hashlib
+import json
+import pathlib
+import sys
+
+manifest, version, dmg, today = sys.argv[1:]
+previous = json.loads(pathlib.Path(manifest).read_text()) if pathlib.Path(manifest).exists() else {}
+if previous.get("version") == version:
+    artifact = next(item for item in previous["artifacts"] if item["id"] == "macos-universal")
+    if hashlib.sha256(pathlib.Path(dmg).read_bytes()).hexdigest() != artifact["sha256"]:
+        sys.exit("ERROR: 同版本安装包与已发布清单不匹配。请使用原包，发布新构建时请先升级版本号。")
+    print(previous["releasedAt"])
+else:
+    print(today)
+PYDATE
+)"
+
 rm -rf "$STAGE_DIR"
 mkdir -p "$STAGE_DIR/downloads/v${VERSION}"
 mkdir -p "$WEBSITE_DIR/downloads/v${VERSION}"
 
-cp "$WEBSITE_DIR/index.html" "$WEBSITE_DIR/styles.css" "$WEBSITE_DIR/app.js" \
+cp -R "$WEBSITE_DIR/docs" "$WEBSITE_DIR/releases" "$STAGE_DIR/"
+cp "$WEBSITE_DIR/theme.js" "$WEBSITE_DIR/docs.css" \
+   "$WEBSITE_DIR/index.html" "$WEBSITE_DIR/styles.css" "$WEBSITE_DIR/app.js" \
    "$WEBSITE_DIR/icon.png" "$WEBSITE_DIR/app-preview.png" \
    "$WEBSITE_DIR/wechat-qr.jpg" "$WEBSITE_DIR/official-account-qr.jpg" \
    "$STAGE_DIR/"
