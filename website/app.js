@@ -123,6 +123,47 @@
     }
   }
 
+  // 下载与访问统计：下载按钮走 /d/v<版本>/<文件名>，由服务端计数后跳转到 OSS；
+  // 统计不可用时不影响浏览和下载。
+  const SITE_ORIGIN = "https://zip.wumingai.xyz";
+
+  function trackingInfo() {
+    let from = "";
+    let ref = "";
+    try {
+      const page = new URLSearchParams(location.search);
+      from = (page.get("from") || page.get("utm_source") || "").slice(0, 64);
+      if (document.referrer) {
+        const host = new URL(document.referrer).host;
+        if (host && host !== location.host) ref = host;
+      }
+    } catch (_) {}
+    return { from, ref };
+  }
+
+  function toTrackedUrl(href) {
+    const url = new URL(href, SITE_ORIGIN);
+    const { from, ref } = trackingInfo();
+    if (from) url.searchParams.set("from", from);
+    if (ref) url.searchParams.set("ref", ref);
+    return url.href;
+  }
+
+  function initStats() {
+    document.querySelectorAll(`a[href^="${SITE_ORIGIN}/d/v"]`).forEach((link) => {
+      link.href = toTrackedUrl(link.href);
+    });
+    if (location.origin !== SITE_ORIGIN) return;
+    try {
+      fetch("/api/visit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: location.pathname || "/", ...trackingInfo() }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   // 5. Load releases.json dynamically while preserving static fallback links
   function applyReleaseManifest(manifest) {
     if (!manifest || !Array.isArray(manifest.artifacts)) return;
@@ -150,14 +191,13 @@
       shaEl.textContent = primary.sha256;
     }
 
-    if (primary && primary.url) {
+    if (primary && primary.url && primary.filename && manifest.version) {
+      const href = toTrackedUrl(`/d/v${manifest.version}/${encodeURIComponent(primary.filename)}`);
       ["primary-download-btn", "nav-download-btn", "bottom-download-btn"].forEach((id) => {
         const link = document.getElementById(id);
         if (!link) return;
-        link.href = new URL(primary.url, "https://zip.wumingai.xyz/").href;
-        if (primary.filename) {
-          link.setAttribute("download", primary.filename);
-        }
+        link.href = href;
+        link.setAttribute("download", primary.filename);
       });
     }
   }
@@ -243,5 +283,6 @@
     }
   });
 
+  initStats();
   initReleaseInfo();
 })();

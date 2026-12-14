@@ -218,6 +218,24 @@ if [[ "$SYNC_NGINX" -eq 1 ]]; then
   SERVER_NAMES="$(printf '%s %s' "$SITE_DOMAIN" "$SITE_ALIASES" | xargs)"
   echo "==> Syncing Nginx ${SITE_PORT} + ${SITE_PUBLIC_PORT} config to ${REMOTE_HOST}:${NGINX_CONF_PATH} ..."
   ssh "${SSH_OPTS[@]}" "$REMOTE_HOST" "cat > '$NGINX_CONF_PATH' <<'EOF'
+# 经 443 反代进来的请求 remote_addr 为 127.0.0.1，此时信任上一跳写入的真实 IP / 协议
+map \$remote_addr \$wz_client_ip {
+    127.0.0.1 \$http_x_real_ip;
+    ::1       \$http_x_real_ip;
+    default   \$remote_addr;
+}
+
+map \$http_x_forwarded_proto \$wz_forwarded_proto {
+    \"\"      \$scheme;
+    default \$http_x_forwarded_proto;
+}
+
+# 统一统计中台 wuming-admin
+upstream wuming_zip_stats {
+    server 127.0.0.1:18800;
+    keepalive 8;
+}
+
 server {
     listen ${SITE_PORT};
     listen [::]:${SITE_PORT};
@@ -226,8 +244,14 @@ server {
     root ${REMOTE_DIR};
     index index.html;
 
+    absolute_redirect off;
+    port_in_redirect off;
+
+    add_header Accept-CH \"Sec-CH-UA-Platform-Version, Sec-CH-UA-Arch, Sec-CH-UA-Bitness\" always;
+
     location = /index.html {
         add_header Cache-Control \"no-cache\";
+        add_header Accept-CH \"Sec-CH-UA-Platform-Version, Sec-CH-UA-Arch, Sec-CH-UA-Bitness\" always;
     }
 
     location = /releases.json {
@@ -239,6 +263,38 @@ server {
         add_header Cache-Control \"public, max-age=3600\";
     }
 
+    # 下载计数：/d/v<版本>/<文件名> -> 统计中台记录后 302 到 OSS
+    location ~ ^/d/v([^/]+)/([^/]+)\$ {
+        proxy_pass http://wuming_zip_stats;
+        proxy_http_version 1.1;
+        proxy_set_header Connection \"\";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Site-Id \"zip\";
+        proxy_set_header X-Real-IP \$wz_client_ip;
+        proxy_set_header X-Forwarded-Proto \$wz_forwarded_proto;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 5s;
+        proxy_intercept_errors on;
+        error_page 500 502 503 504 = @wz_direct_download;
+    }
+
+    # 统计服务不可用时直接给本站安装包，保证下载不受影响
+    location @wz_direct_download {
+        rewrite ^/d/(v[^/]+/[^/]+)\$ /downloads/\$1 redirect;
+        return 302 /;
+    }
+
+    location /api/ {
+        proxy_pass http://wuming_zip_stats;
+        proxy_http_version 1.1;
+        proxy_set_header Connection \"\";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Site-Id \"zip\";
+        proxy_set_header X-Real-IP \$wz_client_ip;
+        proxy_set_header X-Forwarded-Proto \$wz_forwarded_proto;
+        client_max_body_size 64k;
+    }
+
     location / {
         try_files \$uri \$uri/ /index.html;
     }
@@ -248,6 +304,23 @@ server {
     listen ${SITE_PUBLIC_PORT};
     listen [::]:${SITE_PUBLIC_PORT};
     server_name ${SERVER_NAMES};
+
+    include /etc/nginx/snippets/acme-challenge.conf;
+
+    location / {
+        return 301 https://\$host\$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${SITE_DOMAIN};
+
+    ssl_certificate /etc/letsencrypt/live/${SITE_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${SITE_DOMAIN}/privkey.pem;
+    include /etc/nginx/snippets/ssl-common.conf;
 
     location / {
         proxy_pass http://127.0.0.1:${SITE_PORT};
@@ -265,16 +338,22 @@ nginx -t && systemctl reload nginx"
 fi
 
 if [[ "$SITE_PUBLIC_PORT" == "80" ]]; then
-  PUBLIC_BASE_URL="http://${SITE_DOMAIN}"
+  PUBLIC_BASE_URL="https://${SITE_DOMAIN}"
+  VERIFY_RESOLVE_PORT="443"
 else
   PUBLIC_BASE_URL="http://${SITE_DOMAIN}:${SITE_PUBLIC_PORT}"
+  VERIFY_RESOLVE_PORT="${SITE_PUBLIC_PORT}"
 fi
 
 echo "==> Verifying HTTP 200 via ${PUBLIC_BASE_URL}/ (resolved to ${PUBLIC_IP}) ..."
-curl --noproxy '*' -fsS -I --resolve "${SITE_DOMAIN}:${SITE_PUBLIC_PORT}:${PUBLIC_IP}" "${PUBLIC_BASE_URL}/" | head -n 5
-curl --noproxy '*' -fsS --resolve "${SITE_DOMAIN}:${SITE_PUBLIC_PORT}:${PUBLIC_IP}" "${PUBLIC_BASE_URL}/releases.json"
-curl --noproxy '*' -fsS -I --resolve "${SITE_DOMAIN}:${SITE_PUBLIC_PORT}:${PUBLIC_IP}" "${PUBLIC_BASE_URL}/downloads/v${VERSION}/${DMG_NAME}" | head -n 5
-curl --noproxy '*' -fsS -I --resolve "${SITE_DOMAIN}:${SITE_PUBLIC_PORT}:${PUBLIC_IP}" "${PUBLIC_BASE_URL}/downloads/${DMG_NAME}" | head -n 5
+curl --noproxy '*' -fsS -I --resolve "${SITE_DOMAIN}:${VERIFY_RESOLVE_PORT}:${PUBLIC_IP}" "${PUBLIC_BASE_URL}/" | head -n 5
+curl --noproxy '*' -fsS --resolve "${SITE_DOMAIN}:${VERIFY_RESOLVE_PORT}:${PUBLIC_IP}" "${PUBLIC_BASE_URL}/releases.json"
+curl --noproxy '*' -fsS -I --resolve "${SITE_DOMAIN}:${VERIFY_RESOLVE_PORT}:${PUBLIC_IP}" "${PUBLIC_BASE_URL}/downloads/v${VERSION}/${DMG_NAME}" | head -n 5
+curl --noproxy '*' -fsS -I --resolve "${SITE_DOMAIN}:${VERIFY_RESOLVE_PORT}:${PUBLIC_IP}" "${PUBLIC_BASE_URL}/downloads/${DMG_NAME}" | head -n 5
+
+# HEAD 请求不计入下载量
+echo "==> Verifying tracked download redirect ..."
+curl --noproxy '*' -sS -I -o /dev/null -w "  -> %{http_code} %{redirect_url}\n" --resolve "${SITE_DOMAIN}:${VERIFY_RESOLVE_PORT}:${PUBLIC_IP}" "${PUBLIC_BASE_URL}/d/v${VERSION}/${DMG_NAME}"
 
 echo "==> Verifying HTTP 200 via independent port ${SITE_DOMAIN}:${SITE_PORT} (resolved to ${PUBLIC_IP}) ..."
 curl --noproxy '*' -fsS -I --resolve "${SITE_DOMAIN}:${SITE_PORT}:${PUBLIC_IP}" "http://${SITE_DOMAIN}:${SITE_PORT}/" | head -n 5
