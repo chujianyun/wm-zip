@@ -21,6 +21,7 @@ set -euo pipefail
 #   NGINX_CONF_PATH   远端 Nginx 配置文件路径（默认 /etc/nginx/conf.d/wuming-zip.conf）
 #   DEPLOY_STAGE_DIR  本地暂存目录（默认 .deploy-stage）
 #   DEPLOY_WEBSITE_DIR 官网源码目录（默认 website）
+#   OSS_BASE_URL      安装包的 OSS 公开地址前缀（需与本机 PicGo 配置的 bucket / path 一致）
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
@@ -38,6 +39,9 @@ STAGE_DIR="${DEPLOY_STAGE_DIR:-$ROOT_DIR/.deploy-stage}"
 WEBSITE_DIR="${DEPLOY_WEBSITE_DIR:-$ROOT_DIR/website}"
 DIST_DIR="${DEPLOY_DIST_DIR:-$ROOT_DIR/dist}"
 SSH_OPTS=(-i "$SSH_KEY" -o BatchMode=yes -o StrictHostKeyChecking=accept-new)
+
+OSS_BASE_URL="${OSS_BASE_URL:-https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025}"
+OSS_BASE_URL="${OSS_BASE_URL%/}"
 
 DO_BUILD=0
 DRY_RUN=0
@@ -135,13 +139,13 @@ cp "$DMG_SRC" "$WEBSITE_DIR/downloads/v${VERSION}/${DMG_NAME}"
 ln -sfn "v${VERSION}/${DMG_NAME}" "$STAGE_DIR/downloads/${DMG_NAME}"
 ln -sfn "v${VERSION}/${DMG_NAME}" "$WEBSITE_DIR/downloads/${DMG_NAME}"
 
-python3 - "$VERSION" "$RELEASED_AT" "$DMG_NAME" "$STAGE_DIR" "$WEBSITE_DIR" <<'PY'
+python3 - "$VERSION" "$RELEASED_AT" "$DMG_NAME" "$STAGE_DIR" "$WEBSITE_DIR" "$OSS_BASE_URL" <<'PY'
 import hashlib
 import json
 import os
 import sys
 
-version, released_at, dmg_name, stage_dir, website_dir = sys.argv[1:6]
+version, released_at, dmg_name, stage_dir, website_dir, oss_base_url = sys.argv[1:7]
 dmg_path = os.path.join(stage_dir, "downloads", f"v{version}", dmg_name)
 size = os.path.getsize(dmg_path)
 h = hashlib.sha256()
@@ -159,7 +163,7 @@ manifest = {
             "subtitle": "原生支持 Apple Silicon（arm64）与 Intel（x86_64）· macOS 13.0+",
             "format": "DMG",
             "filename": dmg_name,
-            "url": f"./downloads/v{version}/{dmg_name}",
+            "url": f"{oss_base_url}/{dmg_name}",
             "sizeBytes": size,
             "sizeText": f"{size / (1024 * 1024):.2f} MB",
             "sha256": h.hexdigest(),
@@ -179,6 +183,29 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "==> Dry run complete. Staged files in $STAGE_DIR"
   cat "$STAGE_DIR/releases.json"
   exit 0
+fi
+
+# 先传 OSS 并校验内容，再发布清单，避免官网拿到不可用的链接
+oss_sha256() {
+  local tmp sha=""
+  tmp="$(mktemp)"
+  if curl --noproxy '*' -fsS --max-time 300 -o "$tmp" "$1" 2>/dev/null; then
+    sha="$(shasum -a 256 "$tmp" | cut -d' ' -f1)"
+  fi
+  rm -f "$tmp"
+  printf '%s' "$sha"
+}
+
+OSS_URL="${OSS_BASE_URL}/${DMG_NAME}"
+DMG_SHA="$(shasum -a 256 "$DMG_SRC" | cut -d' ' -f1)"
+echo "==> Publishing DMG to ${OSS_URL} ..."
+if [[ "$(oss_sha256 "$OSS_URL")" != "$DMG_SHA" ]]; then
+  command -v picgo >/dev/null || { echo "ERROR: picgo CLI not found; cannot upload DMG to OSS." >&2; exit 1; }
+  picgo upload "$DMG_SRC"
+  if [[ "$(oss_sha256 "$OSS_URL")" != "$DMG_SHA" ]]; then
+    echo "ERROR: OSS package missing or SHA-256 mismatch after upload: $OSS_URL" >&2
+    exit 1
+  fi
 fi
 
 echo "==> Syncing static website & DMG to ${REMOTE_HOST}:${REMOTE_DIR} ..."
