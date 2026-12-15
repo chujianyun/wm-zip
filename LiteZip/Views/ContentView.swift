@@ -3,6 +3,8 @@ import SwiftUI
 /// 主界面外壳：模式切换标签 + 内容面板 + 进度条 + 提示条 + 底部操作栏。
 struct ContentView: View {
     @EnvironmentObject var state: AppState
+    @State private var showFeedback = false
+    @State private var feedbackScreenshot: NSImage?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,8 +38,33 @@ struct ContentView: View {
         .sheet(isPresented: $state.showSettings) {
             SettingsView().environmentObject(state)
         }
+        .sheet(isPresented: $showFeedback) {
+            FeedbackSheetView(
+                siteId: "zip",
+                initialScreenshot: feedbackScreenshot,
+                meta: [
+                    "mode": state.mode == .compress ? "compress" : "extract",
+                    "isProcessing": state.isProcessing,
+                ],
+                onSubmitted: { fbId in
+                    state.bannerIsError = false
+                    state.bannerText = fbId.map { "感谢反馈！我们已收到（编号 #\($0)）" } ?? "感谢反馈，我们已收到！"
+                },
+                onClose: {
+                    showFeedback = false
+                }
+            )
+        }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    feedbackScreenshot = FeedbackWindowCapture.captureKeyWindow()
+                    showFeedback = true
+                } label: {
+                    Image(systemName: "questionmark.circle")
+                }
+                .help("问题反馈")
+
                 Button {
                     state.showSettings = true
                 } label: {
