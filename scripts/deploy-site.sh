@@ -132,6 +132,7 @@ cp "$WEBSITE_DIR/theme.js" "$WEBSITE_DIR/docs.css" \
    "$WEBSITE_DIR/index.html" "$WEBSITE_DIR/styles.css" "$WEBSITE_DIR/app.js" \
    "$WEBSITE_DIR/icon.png" "$WEBSITE_DIR/app-preview.png" \
    "$WEBSITE_DIR/wechat-qr.jpg" "$WEBSITE_DIR/official-account-qr.jpg" \
+   "$WEBSITE_DIR/robots.txt" "$WEBSITE_DIR/sitemap.xml" "$WEBSITE_DIR/llms.txt" \
    "$STAGE_DIR/"
 
 cp "$DMG_SRC" "$STAGE_DIR/downloads/v${VERSION}/${DMG_NAME}"
@@ -293,6 +294,12 @@ server {
         proxy_set_header X-Real-IP \$wz_client_ip;
         proxy_set_header X-Forwarded-Proto \$wz_forwarded_proto;
         client_max_body_size 64k;
+    }
+
+    # 给搜索引擎和 AI 读取的文件：声明 UTF-8 防止中文乱码，文件缺失时返回 404 而不是首页
+    location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt)\$ {
+        charset utf-8;
+        try_files \$uri =404;
     }
 
     location / {

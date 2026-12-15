@@ -1,0 +1,27 @@
+# 轻压 LiteZip
+
+> Mac 上免费、小巧的 ZIP 压缩解压工具。文件拖进去就能打包，自动过滤 Mac 系统文件；解压前可以先预览中文文件名，避免乱码。
+
+- 官网：https://zip.wumingai.xyz/
+- 适用系统：macOS 13 及以上，Apple 芯片和 Intel 芯片用同一个安装包。暂不提供 Windows 版
+- 价格：完全免费，无广告，无需注册，源码公开
+- 隐私：压缩和解压都在本机完成，不上传文件
+- 支持格式：标准 ZIP，单个文件需小于 4 GiB。暂不支持 RAR、7z、分卷和加密压缩包
+
+## 下载
+
+- [下载 Mac 版](https://zip.wumingai.xyz/)：首页点「免费下载 Mac 版」
+- [版本发布](https://zip.wumingai.xyz/releases/)：更新记录、安装包与校验值
+- [最新版本信息（JSON）](https://zip.wumingai.xyz/releases.json)：版本号、安装包地址与校验值
+
+## 使用文档
+
+- [快速开始](https://zip.wumingai.xyz/docs/)：安装、首次打开、第一次打包和解压
+- [打包与解压](https://zip.wumingai.xyz/docs/guide/)：发 ZIP 给 Windows 同事，处理乱码文件名
+- [编码与保存设置](https://zip.wumingai.xyz/docs/settings/)：文件名编码、保存位置、重名处理
+- [常见问题与反馈](https://zip.wumingai.xyz/docs/faq/)：格式限制、乱码和安装问题
+
+## 源码与反馈
+
+- [GitHub 仓库](https://github.com/chujianyun/wm-zip)
+- [联系我们](https://zip.wumingai.xyz/#contact)
