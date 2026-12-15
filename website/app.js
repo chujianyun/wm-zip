@@ -166,10 +166,10 @@
 
   // 5. Load releases.json dynamically while preserving static fallback links
   function applyReleaseManifest(manifest) {
-    if (!manifest || !Array.isArray(manifest.artifacts)) return;
+    if (!manifest || !manifest.version || !Array.isArray(manifest.artifacts)) return;
     const primary = manifest.artifacts.find((item) => item && item.url);
-    const versionText = manifest.version ? `v${manifest.version}` : "v1.0";
-    const sizeText = primary && primary.sizeText ? primary.sizeText : "3.2 MB";
+    const versionText = `v${manifest.version}`;
+    const sizeText = primary && primary.sizeText;
 
     ["hero-version", "bottom-version", "footer-version", "checksum-version"].forEach((id) => {
       const el = document.getElementById(id);
@@ -178,7 +178,7 @@
 
     ["hero-size", "bottom-size"].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) el.textContent = sizeText;
+      if (el && sizeText) el.textContent = sizeText;
     });
 
     const dateEl = document.getElementById("checksum-date");

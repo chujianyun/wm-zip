@@ -46,7 +46,7 @@
             </svg>
           </button>
           <a class="nav-training" href="https://training.wumingai.xyz/" target="_blank" rel="noopener noreferrer">悟鸣官网<span aria-hidden="true"> ↗</span></a>
-          <a class="nav-dl" id="nav-download-btn" href="https://zip.wumingai.xyz/d/v1.0/LiteZip_1.0_macos-universal.dmg" download="LiteZip_1.0_macos-universal.dmg"><span>免费</span>下载</a>
+          <a class="nav-dl" id="nav-download-btn" href="https://zip.wumingai.xyz/d/v1.2/LiteZip_1.2_macos-universal.dmg" data-release-link="macos-universal" download="LiteZip_1.2_macos-universal.dmg"><span>免费</span>下载</a>
           <button type="button" class="icon-btn nav-menu-btn" id="nav-menu-btn" aria-expanded="false" aria-controls="nav-links" aria-label="导航菜单">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
               <path class="i-open" d="M4 7h16M4 12h16M4 17h16" />
@@ -62,15 +62,47 @@
         <h1>版本发布</h1>
         <p class="lede">轻压 LiteZip 的正式版记录。苹果芯片和 Intel Mac 使用同一个安装包。</p>
         <div class="release-actions">
-          <a class="btn-primary" href="https://zip.wumingai.xyz/d/v1.0/LiteZip_1.0_macos-universal.dmg" download="LiteZip_1.0_macos-universal.dmg">下载 v1.0 · 3.20 MB</a>
+          <a class="btn-primary" href="https://zip.wumingai.xyz/d/v1.2/LiteZip_1.2_macos-universal.dmg" data-release-link="macos-universal" download="LiteZip_1.2_macos-universal.dmg">下载最新版</a>
           <a class="btn-ghost" href="../docs/index.html">阅读使用文档</a>
         </div>
       </header>
 
+      <article id="v1.2" class="release">
+        <div class="release-meta">
+          <a href="#v1.2">v1.2</a>
+          <span>最新版</span>
+          <time datetime="2026-12-15">2026 年 12 月 15 日</time>
+        </div>
+        <div class="prose">
+          <h2>问题反馈会记住联系方式</h2>
+          <p>提交反馈时自动填入上次的联系方式，并提供更清楚的填写提示和提交成功提醒。</p>
+          <h2 id="verify">下载与校验</h2>
+          <p>macOS 13.0 及以上 · Universal（Apple Silicon / Intel）</p>
+          <p><a href="https://zip.wumingai.xyz/d/v1.2/LiteZip_1.2_macos-universal.dmg" data-release-link="macos-universal" download="LiteZip_1.2_macos-universal.dmg"><span data-release="filename:macos-universal">LiteZip_1.2_macos-universal.dmg</span></a><br /><span data-release="sizeText:macos-universal">3.41 MB</span></p>
+          <div class="digest" translate="no">
+            <strong>SHA-256</strong>
+            <button type="button" class="copy-btn" aria-live="polite">复制校验值</button>
+            <code data-release="sha256:macos-universal">aba5fc58e486158fb842e6f8a518c131e6198e422e0e66e4942f09067f3dffae</code>
+          </div>
+          <p>在 Mac 的「终端」输入 <code>shasum -a 256</code>，补一个空格，再把下载的 DMG 拖进终端，按回车。将输出开头的 64 位字符与上方逐一比对。如果不一致，请停止安装并重新下载。</p>
+          <p><a href="../docs/index.html#first-launch">首次打开说明</a> · <a href="../releases.json">查看发布清单</a></p>
+        </div>
+      </article>
+
+      <article id="v1.1" class="release">
+        <div class="release-meta">
+          <a href="#v1.1">v1.1</a>
+          <time datetime="2026-12-15">2026 年 12 月 15 日</time>
+        </div>
+        <div class="prose">
+          <h2>新增「问题反馈」入口</h2>
+          <p>点击右上角「问题反馈」会自动截取当前界面，可再附加最多 3 张截图，一键提交。</p>
+        </div>
+      </article>
+
       <article id="v1.0" class="release">
         <div class="release-meta">
           <a href="#v1.0">v1.0</a>
-          <span>最新版</span>
           <time datetime="2026-12-09">2026 年 12 月 9 日</time>
         </div>
         <div class="prose">
@@ -82,16 +114,6 @@
             <li><strong>过滤系统文件</strong>默认开启，打包和解压时都会跳过 <code>.DS_Store</code>、<code>__MACOSX</code> 等项目。</li>
             <li><strong>保存与重名处理</strong>支持按来源目录保存 ZIP。解压遇到同名文件时，可自动重命名、跳过或覆盖。</li>
           </ul>
-          <h2 id="verify">下载与校验</h2>
-          <p>macOS 13.0 及以上 · Universal（Apple Silicon / Intel）</p>
-          <p><a href="https://zip.wumingai.xyz/d/v1.0/LiteZip_1.0_macos-universal.dmg" download="LiteZip_1.0_macos-universal.dmg">LiteZip_1.0_macos-universal.dmg</a><br />3.20 MB（3,360,025 字节）</p>
-          <div class="digest" translate="no">
-            <strong>SHA-256</strong>
-            <button type="button" class="copy-btn" aria-live="polite">复制校验值</button>
-            <code>348f6a2039b27535f76313bb88bf2b99f957f422170300f6ce675639f3accdfa</code>
-          </div>
-          <p>在 Mac 的「终端」输入 <code>shasum -a 256</code>，补一个空格，再把下载的 DMG 拖进终端，按回车。将输出开头的 64 位字符与上方逐一比对。如果不一致，请停止安装并重新下载。</p>
-          <p><a href="../docs/index.html#first-launch">首次打开说明</a> · <a href="../releases.json">查看发布清单</a></p>
         </div>
       </article>
     </main>
@@ -110,6 +132,6 @@
         </div>
       </div>
     </footer>
-    <script src="../app.js?v=20261214-1" defer></script>
+    <script src="../app.js?v=20261215-1" defer></script>
   </body>
 </html>

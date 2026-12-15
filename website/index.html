@@ -30,14 +30,14 @@
             "name": "轻压 LiteZip",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "macOS 13+",
-            "softwareVersion": "1.0",
+            "softwareVersion": "1.2",
             "offers": {
               "@type": "Offer",
               "price": "0",
               "priceCurrency": "CNY"
             },
             "url": "https://zip.wumingai.xyz/",
-            "downloadUrl": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/LiteZip_1.0_macos-universal.dmg"
+            "downloadUrl": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/LiteZip_1.2_macos-universal.dmg"
           }
         ]
       }
@@ -81,7 +81,7 @@
             </svg>
           </button>
           <a class="nav-training" href="https://training.wumingai.xyz/" target="_blank" rel="noopener noreferrer">悟鸣官网<span aria-hidden="true"> ↗</span></a>
-          <a class="nav-dl" id="nav-download-btn" href="https://zip.wumingai.xyz/d/v1.0/LiteZip_1.0_macos-universal.dmg" download="LiteZip_1.0_macos-universal.dmg"><span>免费</span>下载</a>
+          <a class="nav-dl" id="nav-download-btn" href="https://zip.wumingai.xyz/d/v1.2/LiteZip_1.2_macos-universal.dmg" data-release-link="macos-universal" download="LiteZip_1.2_macos-universal.dmg"><span>免费</span>下载</a>
           <button type="button" class="icon-btn nav-menu-btn" id="nav-menu-btn" aria-expanded="false" aria-controls="nav-links" aria-label="导航菜单">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
               <path class="i-open" d="M4 7h16M4 12h16M4 17h16" />
@@ -112,8 +112,8 @@
             <a
               class="btn-primary"
               id="primary-download-btn"
-              href="https://zip.wumingai.xyz/d/v1.0/LiteZip_1.0_macos-universal.dmg"
-              download="LiteZip_1.0_macos-universal.dmg"
+              href="https://zip.wumingai.xyz/d/v1.2/LiteZip_1.2_macos-universal.dmg" data-release-link="macos-universal"
+              download="LiteZip_1.2_macos-universal.dmg"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -149,8 +149,8 @@
           </div>
 
           <p class="hero-meta" id="hero-meta">
-            <a href="./releases/index.html#v1.0">版本 <span id="hero-version">v1.0</span></a> · 安装包仅
-            <span id="hero-size">3.20 MB</span> · 苹果芯片与 Intel 电脑都支持（macOS 13 及以上）· 无需注册
+            <a href="./releases/index.html">版本 <span id="hero-version" data-release="version">v1.2</span></a> · 安装包仅
+            <span id="hero-size" data-release="sizeText:macos-universal">3.41 MB</span> · 苹果芯片与 Intel 电脑都支持（macOS 13 及以上）· 无需注册
           </p>
 
           <p class="env-notice" id="env-notice" hidden></p>
@@ -349,8 +349,8 @@
                 如果提示已损坏，请先停止安装，重新下载并<a href="./releases/index.html#verify">核对 SHA-256</a>。仍无法打开时，请<a href="#contact">联系我们</a>。
               </p>
               <p class="checksum-line" id="checksum-line">
-                当前版本：<span id="checksum-version">v1.0</span>（发布于
-                <span id="checksum-date">2026-12-09</span>）· 文件校验值（SHA-256）：<code id="checksum-sha">348f6a2039b27535f76313bb88bf2b99f957f422170300f6ce675639f3accdfa</code>
+                当前版本：<span id="checksum-version" data-release="version">v1.2</span>（发布于
+                <span id="checksum-date" data-release="date">2026-12-15</span>）· 文件校验值（SHA-256）：<code id="checksum-sha" data-release="sha256:macos-universal">aba5fc58e486158fb842e6f8a518c131e6198e422e0e66e4942f09067f3dffae</code>
               </p>
             </div>
           </details>
@@ -414,8 +414,8 @@
             <a
               class="btn-primary"
               id="bottom-download-btn"
-              href="https://zip.wumingai.xyz/d/v1.0/LiteZip_1.0_macos-universal.dmg"
-              download="LiteZip_1.0_macos-universal.dmg"
+              href="https://zip.wumingai.xyz/d/v1.2/LiteZip_1.2_macos-universal.dmg" data-release-link="macos-universal"
+              download="LiteZip_1.2_macos-universal.dmg"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -431,7 +431,7 @@
               <span>免费下载 Mac 版</span>
             </a>
             <p class="bottom-cta-meta">
-              <span id="bottom-version">v1.0</span> · <span id="bottom-size">3.20 MB</span> · 适用于 macOS 13 及以上
+              <span id="bottom-version" data-release="version">v1.2</span> · <span id="bottom-size" data-release="sizeText:macos-universal">3.41 MB</span> · 适用于 macOS 13 及以上
             </p>
           </div>
         </div>
@@ -521,7 +521,7 @@
           <img src="./icon.png?v=1.0" alt="" width="20" height="20" />
           <span>轻压 LiteZip</span>
           <span class="footer-sep">·</span>
-          <span id="footer-version">v1.0</span>
+          <span id="footer-version" data-release="version">v1.2</span>
           <span class="footer-sep">·</span>
           <span>© 2026 悟鸣</span>
         </div>
@@ -657,6 +657,6 @@
       </div>
     </div>
 
-    <script src="./app.js?v=20261214-1" defer></script>
+    <script src="./app.js?v=20261215-1" defer></script>
   </body>
 </html>

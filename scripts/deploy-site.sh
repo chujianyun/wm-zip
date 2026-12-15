@@ -179,6 +179,7 @@ for target in (os.path.join(stage_dir, "releases.json"), os.path.join(website_di
 
 print(f"Generated releases.json ({dmg_name}, {manifest['artifacts'][0]['sizeText']}, sha256={h.hexdigest()[:12]}...)")
 PY
+python3 "$ROOT_DIR/scripts/sync-site-version.py" "$STAGE_DIR" "$WEBSITE_DIR"
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "==> Dry run complete. Staged files in $STAGE_DIR"
