@@ -46,9 +46,10 @@ struct ContentView: View {
                     "mode": state.mode == .compress ? "compress" : "extract",
                     "isProcessing": state.isProcessing,
                 ],
-                onSubmitted: { fbId in
+                onSubmitted: { fbId, savedContact in
                     state.bannerIsError = false
-                    state.bannerText = fbId.map { "感谢反馈！我们已收到（编号 #\($0)）" } ?? "感谢反馈，我们已收到！"
+                    let base = fbId.map { "感谢反馈！我们已收到（编号 #\($0)）" } ?? "感谢反馈，我们已收到！"
+                    state.bannerText = savedContact ? "\(base)，联系方式已记住，下次无需重复填写" : base
                 },
                 onClose: {
                     showFeedback = false

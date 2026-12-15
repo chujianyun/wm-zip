@@ -140,13 +140,16 @@ struct FeedbackItemImage: Identifiable {
 }
 
 struct FeedbackSheetView: View {
+    private static let contactStorageKey = "wuming_feedback_contact"
+
     let siteId: String
     let meta: [String: Any]
-    let onSubmitted: (Int?) -> Void
+    let onSubmitted: (Int?, Bool) -> Void
     let onClose: () -> Void
 
     @State private var content: String = ""
-    @State private var contact: String = ""
+    @State private var contact: String
+    @State private var hasSavedContact: Bool
     @State private var images: [FeedbackItemImage]
     @State private var isSubmitting = false
     @State private var errorMessage: String?
@@ -159,13 +162,16 @@ struct FeedbackSheetView: View {
         siteId: String,
         initialScreenshot: NSImage?,
         meta: [String: Any] = [:],
-        onSubmitted: @escaping (Int?) -> Void,
+        onSubmitted: @escaping (Int?, Bool) -> Void,
         onClose: @escaping () -> Void
     ) {
         self.siteId = siteId
         self.meta = meta
         self.onSubmitted = onSubmitted
         self.onClose = onClose
+        let remembered = UserDefaults.standard.string(forKey: Self.contactStorageKey) ?? ""
+        _contact = State(initialValue: remembered)
+        _hasSavedContact = State(initialValue: !remembered.isEmpty)
         if let shot = initialScreenshot {
             _images = State(initialValue: [FeedbackItemImage(image: shot)])
         } else {
@@ -225,17 +231,38 @@ struct FeedbackSheetView: View {
                         .stroke(Color(red: 0.13, green: 0.77, blue: 0.37), lineWidth: 1.5)
                 )
 
-                TextField("联系方式（选填，微信或邮箱，方便必要时跟进）", text: $contact)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 13))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Color(nsColor: .controlBackgroundColor))
-                    .cornerRadius(8)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
-                    )
+                VStack(alignment: .leading, spacing: 5) {
+                    TextField("联系方式（选填，微信或邮箱，填一次后续自动记住）", text: $contact)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 13))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Color(nsColor: .controlBackgroundColor))
+                        .cornerRadius(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+                        )
+                    HStack {
+                        Text(
+                            hasSavedContact && !contact.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                ? "已自动填入上次保存的联系方式，可直接修改或清空"
+                                : "选填：填写一次后本机将自动记住，下次反馈无需重复填写"
+                        )
+                        .font(.system(size: 11.5))
+                        .foregroundColor(.secondary)
+                        Spacer()
+                        if !contact.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Button("清空") {
+                                contact = ""
+                                hasSavedContact = false
+                                UserDefaults.standard.removeObject(forKey: Self.contactStorageKey)
+                            }
+                            .font(.system(size: 11.5))
+                            .buttonStyle(.link)
+                        }
+                    }
+                }
 
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -426,8 +453,11 @@ struct FeedbackSheetView: View {
                     meta: meta
                 )
                 await MainActor.run {
+                    if !contactText.isEmpty {
+                        UserDefaults.standard.set(contactText, forKey: Self.contactStorageKey)
+                    }
                     isSubmitting = false
-                    onSubmitted(fbId)
+                    onSubmitted(fbId, !contactText.isEmpty)
                     onClose()
                 }
             } catch {
