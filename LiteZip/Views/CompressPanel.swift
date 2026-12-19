@@ -11,22 +11,82 @@ struct CompressPanel: View {
     @EnvironmentObject var state: AppState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            DropZone(
-                icon: "square.and.arrow.up",
-                titlePrefix: "拖拽文件或文件夹到此处，或 ",
-                titleHighlight: "点击选择",
-                subtitle: "自动清理系统垃圾文件 · UTF-8 文件名，各系统解压都不乱码",
-                formats: ["ZIP", "支持文件夹", "最大 4GB / 文件"],
-                onTap: { state.pickFiles() },
-                onDropURLs: { state.addURLs($0) }
-            )
+        VStack(alignment: .leading, spacing: 14) {
+            if let zipURL = state.pendingZipRouteURL, state.compressItems.isEmpty {
+                SmartZipRouteBanner(zipURL: zipURL)
+            }
 
-            if !state.compressItems.isEmpty {
+            if state.compressItems.isEmpty {
+                DropZone(
+                    icon: "square.and.arrow.up",
+                    titlePrefix: "拖拽文件或文件夹到此处，或 ",
+                    titleHighlight: "点击选择",
+                    subtitle: "自动清理 .DS_Store / __MACOSX 等 8 类系统垃圾 · UTF-8 文件名各系统不乱码",
+                    formats: ["标准 ZIP", "支持文件夹", "最大 4GB / 文件", "支持拖到 Dock 图标"],
+                    shortcuts: [
+                        ("⌘O", "选择文件"),
+                        ("⌘V", "粘贴访达文件"),
+                        ("⌘↩", "开始压缩")
+                    ],
+                    onTap: { state.pickFiles() },
+                    onDropURLs: { state.handleDroppedURLs($0) }
+                )
+            } else {
+                CompactDropStrip(
+                    onTap: { state.pickFiles() },
+                    onClear: { state.clearCompress() }
+                )
                 CompressFileList()
                 SmartOutputBar()
             }
         }
+    }
+}
+
+// MARK: - 单 ZIP 拖入压缩页智能分流提示条
+
+struct SmartZipRouteBanner: View {
+    @EnvironmentObject var state: AppState
+    let zipURL: URL
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "lightbulb.fill")
+                .font(.system(size: 14))
+                .foregroundColor(Theme.infoText)
+
+            (Text("检测到单个压缩包 ")
+             + Text(zipURL.lastPathComponent).bold()
+             + Text("，是否切换到「解压文件」预览内容？"))
+                .font(.system(size: 12.5))
+                .foregroundColor(Theme.infoText)
+                .lineLimit(2)
+
+            Spacer(minLength: 8)
+
+            Button("去解压预览") {
+                state.switchPendingZipToExtract()
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.infoText))
+            .buttonStyle(.plain)
+
+            Button("继续压缩") {
+                state.keepPendingZipForCompress()
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(Theme.infoText)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.infoBG))
+        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Theme.infoBorder, lineWidth: 1))
     }
 }
 
@@ -88,16 +148,8 @@ struct CompressFileList: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-
-                Button { state.clearCompress() } label: {
-                    Text("清空").font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Theme.textTertiary)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.leading, 8)
             }
-            .padding(.horizontal, 14).padding(.vertical, 10)
+            .padding(.horizontal, 14).padding(.vertical, 9)
             .background(Color(red: 0.973, green: 0.980, blue: 0.988))
 
             Rectangle().fill(Theme.cardBorder).frame(height: 1)
@@ -130,7 +182,20 @@ struct CompressRow: View {
     @EnvironmentObject var state: AppState
     let item: CompressItem
 
+    @State private var isHovered = false
+    @State private var isRemoveHovered = false
+
     private var excluded: Bool { item.isJunk && state.settings.excludeJunk }
+
+    private var sizeLabel: String {
+        if item.isDirectory {
+            if let bytes = item.byteSize {
+                return "文件夹 · \(byteText(bytes))"
+            }
+            return "文件夹 · 计算中…"
+        }
+        return byteText(item.byteSize ?? 0)
+    }
 
     var body: some View {
         HStack(spacing: 11) {
@@ -138,7 +203,7 @@ struct CompressRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(item.name)
-                        .font(.system(size: 13.5, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(Theme.textPrimary)
                         .lineLimit(1).truncationMode(.middle)
                     if excluded {
@@ -155,25 +220,35 @@ struct CompressRow: View {
                     .lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 8)
-            Text(item.isDirectory ? "文件夹" : byteText(item.byteSize))
+            Text(sizeLabel)
                 .font(.system(size: 12))
                 .foregroundColor(Theme.textSecondary)
                 .monospacedDigit()
             Button { state.removeItem(item) } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(Theme.textTertiary)
-                    .frame(width: 26, height: 26)
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundColor(isRemoveHovered ? Theme.danger : Theme.textTertiary)
+                    .frame(width: 24, height: 24)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(isRemoveHovered ? Color(red: 0.996, green: 0.886, blue: 0.886) : Color.clear)
+                    )
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .opacity(isHovered ? 1.0 : 0.4)
+            .onHover { isRemoveHovered = $0 }
+            .help("从列表移除")
         }
         .padding(.horizontal, 14).padding(.vertical, 9)
+        .background(isHovered ? Theme.rowHover : Color.clear)
         .opacity(excluded ? 0.5 : 1.0)
+        .onHover { isHovered = $0 }
+        .animation(.easeOut(duration: 0.12), value: isHovered)
     }
 }
 
-// MARK: - 智能输出提示条
+// MARK: - 智能输出配置条（支持内联改包名 / 单次改目录 / 内联切换编码与垃圾过滤）
 
 struct SmartOutputBar: View {
     @EnvironmentObject var state: AppState
@@ -181,51 +256,131 @@ struct SmartOutputBar: View {
     var body: some View {
         if let plan = state.outputPlan {
             VStack(alignment: .leading, spacing: 0) {
-                outRow(icon: "mappin.and.ellipse", key: "保存到", value: plan.displayPath + "/") {
-                    if state.settings.autoOpenFolder {
-                        HStack(spacing: 5) {
-                            Image(systemName: "folder").font(.system(size: 12, weight: .semibold))
-                            Text("完成后自动打开").font(.system(size: 11.5, weight: .semibold))
-                        }
-                        .foregroundColor(Theme.accentDark)
-                    } else {
-                        Text(plan.sameFolder ? "就保存在源文件夹旁" : "保存到默认目录")
-                            .font(.system(size: 11.5)).foregroundColor(Theme.textTertiary)
+                // Row 1: 内联编辑压缩包文件名
+                HStack(spacing: 10) {
+                    rowIcon("tag")
+                    Text("压缩包名")
+                        .font(.system(size: 12.5))
+                        .foregroundColor(Theme.textSecondary)
+                        .frame(width: 66, alignment: .leading)
+
+                    HStack(spacing: 4) {
+                        TextField("默认自动命名", text: Binding(
+                            get: { state.customArchiveName },
+                            set: { state.updateCustomArchiveName($0) }
+                        ))
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundColor(Theme.textPrimary)
+
+                        Text(".zip")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.textTertiary)
                     }
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .frame(maxWidth: 320)
+                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white))
+                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Color(red: 0.804, green: 0.914, blue: 0.894), lineWidth: 1))
+
+                    Spacer(minLength: 8)
+                    Text("重名自动递增编号")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.textTertiary)
                 }
 
                 rowDivider
 
-                outRow(icon: "globe", key: "文件名编码",
-                       value: "\(state.settings.defaultEncoding.shortName) · \(encodingHint)") {
-                    Button { state.showSettings = true } label: {
-                        Text("更改").font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(Theme.accentDark)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
+                // Row 2: 保存路径 + 单次更改目录
+                HStack(spacing: 10) {
+                    rowIcon("mappin.and.ellipse")
+                    Text("保存到")
+                        .font(.system(size: 12.5))
+                        .foregroundColor(Theme.textSecondary)
+                        .frame(width: 66, alignment: .leading)
 
-                if state.settings.excludeJunk {
-                    rowDivider
-                    outRow(icon: "checkmark.circle", key: "已清理",
-                           value: ".DS_Store · __MACOSX 等系统文件", valueColor: Theme.good) {
-                        Button { state.showSettings = true } label: {
-                            Text("设置").font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(Theme.accentDark)
-                                .padding(.horizontal, 6).padding(.vertical, 2)
-                                .contentShape(Rectangle())
+                    Text(plan.displayPath + "/")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundColor(Theme.textPrimary)
+                        .lineLimit(1).truncationMode(.middle)
+
+                    Spacer(minLength: 8)
+
+                    if plan.isCustomOverride {
+                        Button("恢复智能路径") {
+                            state.resetCustomCompressSaveDir()
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(SubtleButtonStyle())
+                    } else if state.settings.autoOpenFolder {
+                        HStack(spacing: 4) {
+                            Image(systemName: "folder").font(.system(size: 11, weight: .semibold))
+                            Text("完成后自动打开").font(.system(size: 11.5, weight: .semibold))
+                        }
+                        .foregroundColor(Theme.accentDark)
                     }
+
+                    Button("更改目录…") {
+                        state.chooseCustomCompressSaveDir()
+                    }
+                    .buttonStyle(SubtleButtonStyle())
                 }
 
-                if !plan.sameFolder {
+                rowDivider
+
+                // Row 3: 内联文件名编码下拉 + 系统垃圾过滤开关
+                HStack(spacing: 10) {
+                    rowIcon("globe")
+                    Text("文件名编码")
+                        .font(.system(size: 12.5))
+                        .foregroundColor(Theme.textSecondary)
+                        .frame(width: 66, alignment: .leading)
+
+                    Menu {
+                        ForEach(EncodingOption.allCases) { opt in
+                            Button {
+                                state.updateSettings { $0.defaultEncoding = opt }
+                            } label: {
+                                if opt == state.settings.defaultEncoding {
+                                    Label(opt.displayName, systemImage: "checkmark")
+                                } else {
+                                    Text(opt.displayName)
+                                }
+                            }
+                        }
+                    } label: {
+                        Text("\(state.settings.defaultEncoding.shortName) · \(encodingHint)")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.accentDark)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white))
+                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Color(red: 0.804, green: 0.914, blue: 0.894), lineWidth: 1))
+
+                    Spacer(minLength: 8)
+
+                    HStack(spacing: 7) {
+                        Text("自动清理垃圾")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(state.settings.excludeJunk ? Theme.good : Theme.textSecondary)
+                        Toggle("", isOn: Binding(
+                            get: { state.settings.excludeJunk },
+                            set: { val in state.updateSettings { $0.excludeJunk = val } }
+                        ))
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+                        .labelsHidden()
+                    }
+                    .help("自动跳过 .DS_Store、._*、Thumbs.db 等 8 类系统垃圾文件，且不生成 __MACOSX 目录")
+                }
+
+                if !plan.sameFolder && !plan.isCustomOverride {
                     HStack(spacing: 7) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 12)).foregroundColor(Theme.warnText)
-                        Text("文件来自 \(plan.folderCount) 个不同文件夹，将统一保存到默认目录")
+                        Text("文件来自 \(plan.folderCount) 个不同文件夹，将统一保存到默认目录（也可点击上方「更改目录…」单次指定）")
                             .font(.system(size: 11.5)).foregroundColor(Theme.warnText)
                     }
                     .padding(.horizontal, 10).padding(.vertical, 7)
@@ -245,6 +400,17 @@ struct SmartOutputBar: View {
         }
     }
 
+    private func rowIcon(_ name: String) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white)
+            Image(systemName: name)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.accentDark)
+        }
+        .frame(width: 24, height: 24)
+        .shadow(color: Theme.accent.opacity(0.15), radius: 2, y: 1)
+    }
+
     private var rowDivider: some View {
         Rectangle().fill(Color(red: 0.843, green: 0.929, blue: 0.914))
             .frame(height: 1).padding(.vertical, 9)
@@ -252,36 +418,12 @@ struct SmartOutputBar: View {
 
     private var encodingHint: String {
         switch state.settings.defaultEncoding {
-        case .auto:     return "UTF-8 通用 · 各系统不乱码"
-        case .windows:  return "仅适合旧版中文 Windows"
-        case .utf8:     return "Mac / Linux / Win10+ 通用"
+        case .auto:     return "UTF-8 通用"
+        case .windows:  return "旧版中文 Windows"
+        case .utf8:     return "跨系统通用"
         case .big5:     return "繁体中文"
         case .shiftJIS: return "日文"
         case .eucKR:    return "韩文"
-        }
-    }
-
-    @ViewBuilder
-    private func outRow<Note: View>(icon: String, key: String, value: String,
-                                    valueColor: Color = Theme.textPrimary,
-                                    @ViewBuilder note: () -> Note) -> some View {
-        HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 7).fill(Color.white)
-                Image(systemName: icon)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.accentDark)
-            }
-            .frame(width: 24, height: 24)
-            .shadow(color: Theme.accent.opacity(0.15), radius: 2, y: 1)
-
-            Text(key).font(.system(size: 12.5)).foregroundColor(Theme.textSecondary)
-            Text(value)
-                .font(.system(size: 12.5, weight: .semibold))
-                .foregroundColor(valueColor)
-                .lineLimit(1).truncationMode(.middle)
-            Spacer(minLength: 8)
-            note()
         }
     }
 }

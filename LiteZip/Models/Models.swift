@@ -77,16 +77,27 @@ enum EncodingOption: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-// MARK: - 压缩等级
+// MARK: - 压缩等级（真实两档策略，兼容旧版 "best" 配置自动迁移为 standard）
 
 enum CompressionLevel: String, CaseIterable, Identifiable, Codable {
-    case fast, standard, best
+    case standard
+    case fast
+
     var id: String { rawValue }
+
     var title: String {
         switch self {
-        case .fast:     return "极速"
-        case .standard: return "标准（推荐）"
-        case .best:     return "极致压缩"
+        case .standard: return "标准压缩（推荐）"
+        case .fast:     return "仅打包不压缩（极速）"
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = (try? container.decode(String.self)) ?? "standard"
+        switch raw {
+        case "fast": self = .fast
+        default:     self = .standard // 包含旧版 "best" 自动迁移
         }
     }
 }
@@ -111,23 +122,35 @@ struct CompressItem: Identifiable, Equatable {
     let id: UUID
     let url: URL
     let isDirectory: Bool
-    let byteSize: Int64
+    var byteSize: Int64?       // 文件夹异步统计完成前为 nil
     let isJunk: Bool           // .DS_Store / ._ 等，将被自动排除
 
     var name: String { url.lastPathComponent }
     /// 所在文件夹（用于智能保存路径判断），显示时把家目录替换为 ~
     var folder: String { url.deletingLastPathComponent().path.displayPath }
-
-    static func == (lhs: CompressItem, rhs: CompressItem) -> Bool { lhs.id == rhs.id }
 }
 
-// MARK: - 智能保存方案
+// MARK: - 智能保存方案（压缩）
 
 struct OutputPlan: Equatable {
     let saveDirectory: URL     // 压缩包最终所在目录
     let sameFolder: Bool       // true=源文件夹；false=默认目录（跨文件夹）
     let folderCount: Int       // 涉及的不同源文件夹数量
+    let isCustomOverride: Bool // true=用户本次手动指定了目录
+
     var displayPath: String { saveDirectory.path.displayPath }
+}
+
+// MARK: - 智能解压目标方案（防套娃）
+
+struct ExtractPlan: Equatable {
+    let extractRoot: URL           // ZipEngine.extract 的实际写入根目录
+    let revealURL: URL             // 解压完成后打开/定位的文件夹路径
+    let willCreateSubfolder: Bool  // true=新建同名目录；false=单顶层目录直出
+    let singleRootName: String?    // 单顶层目录名（直出模式非空）
+    let isCustomOverride: Bool     // true=用户本次手动指定了目标目录
+
+    var displayPath: String { revealURL.path.displayPath }
 }
 
 // MARK: - 解压预览条目
@@ -140,6 +163,22 @@ struct ExtractEntry: Identifiable {
     let byteSize: UInt64
     let isJunk: Bool
     var needsFix: Bool { garbledPath != fixedPath }
+}
+
+// MARK: - 解压条目统计
+
+struct ExtractStats: Equatable {
+    let fileCount: Int
+    let directoryCount: Int
+    let skippedJunkCount: Int
+    let totalBytes: UInt64
+
+    var countSummary: String {
+        if directoryCount > 0 {
+            return "\(fileCount) 个文件、\(directoryCount) 个文件夹"
+        }
+        return "\(fileCount) 个文件"
+    }
 }
 
 // MARK: - 解压检测结果
