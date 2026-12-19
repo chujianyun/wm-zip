@@ -6,43 +6,57 @@ struct ExtractPanel: View {
     @EnvironmentObject var state: AppState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             if state.extractArchiveURL == nil {
                 DropZone(
                     icon: "square.and.arrow.down",
-                    titlePrefix: "拖拽压缩包到此处，或 ",
+                    titlePrefix: "拖拽 .zip 压缩包到此处，或 ",
                     titleHighlight: "点击选择",
-                    subtitle: "自动识别文件名编码 · 一键修复来自 Windows / 各地区的乱码文件名",
-                    formats: ["ZIP", "自动识别编码", "修复乱码"],
+                    subtitle: "自动识别文件名编码 · 一键修复来自 Windows / 各地区的乱码文件名 · 智能防套娃建目录",
+                    formats: ["ZIP", "自动识别编码", "乱码对照修复", "支持右键打开方式"],
+                    shortcuts: [
+                        ("⌘O", "选择压缩包"),
+                        ("⌘V", "粘贴访达文件"),
+                        ("⌘↩", "开始解压")
+                    ],
                     onTap: { state.pickFiles() },
-                    onDropURLs: { state.addURLs($0) }
+                    onDropURLs: { state.handleDroppedURLs($0) }
                 )
+            } else if state.isLoadingPreview {
+                ExtractLoadingCard(archiveName: state.extractArchiveURL?.lastPathComponent ?? "压缩包")
             } else {
                 DetectionBanner()
+                ExtractOutputBar()
                 FixCompare()
                 EntryList()
-                ExtractOutputBar()
-
-                HStack {
-                    Button {
-                        state.resetExtract()
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "arrow.counterclockwise").font(.system(size: 11, weight: .semibold))
-                            Text("重新选择压缩包").font(.system(size: 12, weight: .semibold))
-                        }
-                        .foregroundColor(Theme.textSecondary)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    Spacer()
-                }
             }
         }
     }
 }
 
-// MARK: - 编码检测横幅
+// MARK: - 后台解析加载态
+
+struct ExtractLoadingCard: View {
+    let archiveName: String
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ProgressView()
+                .controlSize(.regular)
+            Text("正在解析「\(archiveName)」并识别文件名编码…")
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundColor(Theme.textPrimary)
+            Text("大型压缩包在后台异步解析，不会卡顿界面")
+                .font(.system(size: 12))
+                .foregroundColor(Theme.textTertiary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 52)
+        .card()
+    }
+}
+
+// MARK: - 编码检测横幅（右上角集成内联编码选择 + 更换按钮）
 
 struct DetectionBanner: View {
     @EnvironmentObject var state: AppState
@@ -50,12 +64,12 @@ struct DetectionBanner: View {
     var body: some View {
         HStack(spacing: 11) {
             ZStack {
-                RoundedRectangle(cornerRadius: 9).fill(Color.white)
+                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white)
                 Image(systemName: "character.cursor.ibeam")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundColor(Theme.accentDark)
             }
-            .frame(width: 30, height: 30)
+            .frame(width: 32, height: 32)
             .shadow(color: Theme.accent.opacity(0.18), radius: 3, y: 1)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -63,34 +77,62 @@ struct DetectionBanner: View {
                  + Text(state.detection?.label ?? "—").foregroundColor(Theme.accentDark).bold())
                     .font(.system(size: 13))
                 Text(metaText)
-                    .font(.system(size: 12))
+                    .font(.system(size: 11.5))
                     .foregroundColor(Theme.textSecondary)
                     .lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 8)
 
-            Menu {
-                ForEach(EncodingOption.allCases) { opt in
-                    Button {
-                        state.extractEncoding = opt
-                        state.refreshExtractPreview()
-                    } label: {
-                        if opt == state.extractEncoding {
-                            Label(opt.displayName, systemImage: "checkmark")
-                        } else {
-                            Text(opt.displayName)
+            HStack(spacing: 6) {
+                Menu {
+                    ForEach(EncodingOption.allCases) { opt in
+                        Button {
+                            state.extractEncoding = opt
+                            state.refreshExtractPreview()
+                        } label: {
+                            if opt == state.extractEncoding {
+                                Label(opt.displayName, systemImage: "checkmark")
+                            } else {
+                                Text(opt.displayName)
+                            }
                         }
                     }
+                } label: {
+                    Text("编码：\(state.extractEncoding.shortName)")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundColor(Theme.accentDark)
                 }
-            } label: {
-                HStack(spacing: 4) {
-                    Text("手动更改").font(.system(size: 12, weight: .semibold))
-                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white))
+                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Color(red: 0.804, green: 0.914, blue: 0.894), lineWidth: 1))
+
+                Button {
+                    state.pickFiles()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text("更换")
+                    }
                 }
-                .foregroundColor(Theme.accentDark)
+                .buttonStyle(SubtleButtonStyle())
+                .help("选择其他 .zip 压缩包（也可直接拖入窗口任意位置替换）")
+
+                Button {
+                    state.resetExtract()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundColor(Theme.textTertiary)
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("清空当前压缩包 (⌘⌫)")
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .background(
@@ -103,35 +145,52 @@ struct DetectionBanner: View {
 
     private var metaText: String {
         let name = state.extractArchiveURL?.lastPathComponent ?? "压缩包"
-        let real = state.extractEntries.filter { !$0.isJunk }
-        let bytes = real.reduce(UInt64(0)) { $0 + $1.byteSize }
-        let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+        let stats = state.extractStats
+        let size = ByteCountFormatter.string(fromByteCount: Int64(stats.totalBytes), countStyle: .file)
         let conf = state.detection?.confidence ?? "自动识别"
-        return "\(name) · \(conf) · 共 \(real.count) 个文件 · \(size)"
+        var text = "\(name) · \(conf) · \(stats.countSummary) · \(size)"
+        if stats.skippedJunkCount > 0 {
+            text += "（将跳过 \(stats.skippedJunkCount) 个垃圾文件）"
+        }
+        return text
     }
 }
 
-// MARK: - 乱码修复对照
+// MARK: - 乱码修复对照（默认前 3 条，支持展开/收起）
 
 struct FixCompare: View {
     @EnvironmentObject var state: AppState
+    @State private var expanded = false
+
+    private let collapsedLimit = 3
+    private let expandedLimit = 30
 
     private var fixedEntries: [ExtractEntry] {
-        state.extractEntries.filter { $0.needsFix && !$0.isJunk }
+        state.extractEntries.filter { $0.needsFix && !(state.settings.ignoreJunkOnExtract && $0.isJunk) }
     }
 
     var body: some View {
         if !fixedEntries.isEmpty {
-            let shown = Array(fixedEntries.prefix(6))
+            let shown = Array(fixedEntries.prefix(expanded ? expandedLimit : collapsedLimit))
             VStack(spacing: 0) {
                 HStack(spacing: 7) {
                     Image(systemName: "wand.and.stars")
                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.accent)
-                    Text("文件名乱码修复预览")
+                    Text("文件名乱码修复预览（修复前 → 修复后）")
                         .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textSecondary)
                     Spacer()
                     Text("共 \(fixedEntries.count) 项")
                         .font(.system(size: 11.5)).foregroundColor(Theme.textTertiary)
+
+                    if fixedEntries.count > collapsedLimit {
+                        Button(expanded ? "收起" : "展开全部") {
+                            withAnimation(.easeOut(duration: 0.16)) { expanded.toggle() }
+                        }
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundColor(Theme.accentDark)
+                        .buttonStyle(.plain)
+                        .padding(.leading, 6)
+                    }
                 }
                 .padding(.horizontal, 13).padding(.vertical, 9)
                 .background(Color(red: 0.973, green: 0.980, blue: 0.988))
@@ -152,16 +211,23 @@ struct FixCompare: View {
                                 .font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.textTertiary)
                             Text(e.fixedPath)
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(Color(red: 0.016, green: 0.471, blue: 0.341))
+                                .foregroundColor(Theme.good)
                                 .lineLimit(1).truncationMode(.middle)
                                 .padding(.horizontal, 8).padding(.vertical, 3)
                                 .background(RoundedRectangle(cornerRadius: 6).fill(Color(red: 0.925, green: 0.992, blue: 0.961)))
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .padding(.horizontal, 13).padding(.vertical, 8)
+                        .padding(.horizontal, 13).padding(.vertical, 7)
                         if idx < shown.count - 1 {
                             Rectangle().fill(Color(red: 0.945, green: 0.961, blue: 0.973)).frame(height: 1)
                         }
+                    }
+
+                    if expanded && fixedEntries.count > expandedLimit {
+                        Text("仅预览前 \(expandedLimit) 项，解压时会修复全部 \(fixedEntries.count) 处乱码")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.textTertiary)
+                            .padding(.vertical, 7)
                     }
                 }
             }
@@ -182,13 +248,16 @@ struct EntryList: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("压缩包内文件（已按 \(state.detection?.label ?? "识别编码") 正确解码）")
+                Text("压缩包内条目（已按 \(state.detection?.label ?? "识别编码") 解码）")
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundColor(Theme.textSecondary)
                     .lineLimit(1).truncationMode(.tail)
                 Spacer()
+                Text("拖入新 .zip 可直接替换")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.textTertiary)
             }
-            .padding(.horizontal, 14).padding(.vertical, 10)
+            .padding(.horizontal, 14).padding(.vertical, 9)
             .background(Color(red: 0.973, green: 0.980, blue: 0.988))
 
             Rectangle().fill(Theme.cardBorder).frame(height: 1)
@@ -216,6 +285,7 @@ struct EntryList: View {
 struct EntryRow: View {
     @EnvironmentObject var state: AppState
     let entry: ExtractEntry
+    @State private var isHovered = false
 
     private var skipped: Bool { entry.isJunk && state.settings.ignoreJunkOnExtract }
 
@@ -242,52 +312,88 @@ struct EntryRow: View {
                 .monospacedDigit()
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
+        .background(isHovered ? Theme.rowHover : Color.clear)
         .opacity(skipped ? 0.5 : 1.0)
+        .onHover { isHovered = $0 }
     }
 }
 
-// MARK: - 解压目标提示条
+// MARK: - 解压目标提示条（智能防套娃状态 + 单次更改目标目录）
 
 struct ExtractOutputBar: View {
     @EnvironmentObject var state: AppState
 
-    private var destDir: URL {
-        guard let url = state.extractArchiveURL else { return URL(fileURLWithPath: NSHomeDirectory()) }
-        return url.deletingLastPathComponent()
-            .appendingPathComponent(url.deletingPathExtension().lastPathComponent, isDirectory: true)
-    }
-
     var body: some View {
-        HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 7).fill(Color.white)
-                Image(systemName: "mappin.and.ellipse")
-                    .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.accentDark)
-            }
-            .frame(width: 24, height: 24)
-            .shadow(color: Theme.accent.opacity(0.15), radius: 2, y: 1)
+        if let plan = state.extractPlan {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white)
+                        Image(systemName: "mappin.and.ellipse")
+                            .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.accentDark)
+                    }
+                    .frame(width: 24, height: 24)
+                    .shadow(color: Theme.accent.opacity(0.15), radius: 2, y: 1)
 
-            Text("解压到").font(.system(size: 12.5)).foregroundColor(Theme.textSecondary)
-            Text(destDir.path.displayPath + "/")
-                .font(.system(size: 12.5, weight: .semibold))
-                .foregroundColor(Theme.textPrimary)
-                .lineLimit(1).truncationMode(.middle)
-            Spacer(minLength: 8)
+                    Text("解压到").font(.system(size: 12.5)).foregroundColor(Theme.textSecondary)
+                    Text(plan.displayPath + "/")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundColor(Theme.textPrimary)
+                        .lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: 8)
 
-            if state.settings.autoOpenFolder {
-                HStack(spacing: 5) {
-                    Image(systemName: "folder").font(.system(size: 12, weight: .semibold))
-                    Text("完成后自动打开").font(.system(size: 11.5, weight: .semibold))
+                    if plan.isCustomOverride {
+                        Button("恢复默认") {
+                            state.resetCustomExtractDir()
+                        }
+                        .buttonStyle(SubtleButtonStyle())
+                    }
+
+                    Button("更改…") {
+                        state.chooseCustomExtractDir()
+                    }
+                    .buttonStyle(SubtleButtonStyle())
                 }
-                .foregroundColor(Theme.accentDark)
+
+                HStack(spacing: 8) {
+                    if !plan.willCreateSubfolder {
+                        HStack(spacing: 4) {
+                            Image(systemName: "checkmark.seal.fill").font(.system(size: 10.5))
+                            Text("智能防套娃 · 单顶层目录直出")
+                        }
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(Theme.good)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Capsule().fill(Theme.goodSoft))
+                    } else {
+                        HStack(spacing: 4) {
+                            Image(systemName: "folder.badge.plus").font(.system(size: 10.5))
+                            Text(state.settings.smartNoNesting ? "多散文件 · 自动建同名目录" : "按同名目录解压")
+                        }
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(Theme.infoText)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Capsule().fill(Theme.infoBG))
+                    }
+
+                    Spacer()
+
+                    if state.settings.autoOpenFolder {
+                        HStack(spacing: 4) {
+                            Image(systemName: "folder").font(.system(size: 11, weight: .semibold))
+                            Text("完成后自动打开").font(.system(size: 11.5, weight: .semibold))
+                        }
+                        .foregroundColor(Theme.accentDark)
+                    }
+                }
             }
+            .padding(14)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(LinearGradient(colors: [Theme.accentTint, Color(red: 0.961, green: 0.984, blue: 1.0)],
+                                         startPoint: .leading, endPoint: .trailing))
+            )
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.accentSoft, lineWidth: 1))
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(LinearGradient(colors: [Theme.accentTint, Color(red: 0.961, green: 0.984, blue: 1.0)],
-                                     startPoint: .leading, endPoint: .trailing))
-        )
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.accentSoft, lineWidth: 1))
     }
 }

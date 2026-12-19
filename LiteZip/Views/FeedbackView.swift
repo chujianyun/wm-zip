@@ -132,7 +132,7 @@ enum FeedbackClient {
     }
 }
 
-// MARK: - Feedback Sheet UI
+// MARK: - Feedback Sheet UI（统一为轻压薄荷青主题）
 
 struct FeedbackItemImage: Identifiable {
     let id = UUID()
@@ -181,67 +181,75 @@ struct FeedbackSheetView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Header
-            HStack {
+            // Header（与 SettingsView 保持一致的柔和渐变顶栏）
+            HStack(spacing: 10) {
+                Image(systemName: "bubble.left.and.text.bubble.right.fill")
+                    .font(.system(size: 14.5))
+                    .foregroundColor(Theme.accent)
                 Text("问题反馈")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(Theme.textPrimary)
                 Spacer()
                 Button {
                     if !isSubmitting { onClose() }
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(.secondary)
-                        .frame(width: 26, height: 26)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(Theme.textSecondary)
+                        .frame(width: 28, height: 28)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 14)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .background(
+                LinearGradient(colors: [Color(red: 0.984, green: 0.992, blue: 0.996), Color(red: 0.949, green: 0.965, blue: 0.976)],
+                               startPoint: .top, endPoint: .bottom)
+            )
 
-            Divider()
+            Rectangle().fill(Theme.cardBorder).frame(height: 1)
 
             // Body
             VStack(alignment: .leading, spacing: 14) {
-                Text("如果您在使用过程中遇到任何问题，请随时反馈给我们。您的反馈将帮助我们不断改进和优化产品。")
-                    .font(.system(size: 13))
-                    .foregroundColor(.secondary)
+                Text("如果您在使用过程中遇到乱码识别异常、报错或改进建议，欢迎随时反馈给我们。")
+                    .font(.system(size: 12.5))
+                    .foregroundColor(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 ZStack(alignment: .topLeading) {
                     if content.isEmpty {
                         Text("请描述您遇到的问题、复现步骤或改进建议...")
-                            .font(.system(size: 13.5))
-                            .foregroundColor(.secondary.opacity(0.65))
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.textTertiary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 9)
                             .allowsHitTesting(false)
                     }
                     TextEditor(text: $content)
-                        .font(.system(size: 13.5))
+                        .font(.system(size: 13))
                         .scrollContentBackground(.hidden)
                         .padding(6)
-                        .frame(minHeight: 110, maxHeight: 150)
+                        .frame(minHeight: 108, maxHeight: 145)
                 }
-                .background(Color(nsColor: .textBackgroundColor))
+                .background(Color.white)
                 .cornerRadius(10)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(Color(red: 0.13, green: 0.77, blue: 0.37), lineWidth: 1.5)
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Theme.accent, lineWidth: 1.5)
                 )
 
                 VStack(alignment: .leading, spacing: 5) {
                     TextField("联系方式（选填，微信或邮箱，填一次后续自动记住）", text: $contact)
                         .textFieldStyle(.plain)
-                        .font(.system(size: 13))
-                        .padding(.horizontal, 12)
+                        .font(.system(size: 12.5))
+                        .padding(.horizontal, 11)
                         .padding(.vertical, 8)
-                        .background(Color(nsColor: .controlBackgroundColor))
+                        .background(Color.white)
                         .cornerRadius(8)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .stroke(Theme.controlBorder, lineWidth: 1)
                         )
                     HStack {
                         Text(
@@ -250,7 +258,7 @@ struct FeedbackSheetView: View {
                                 : "选填：填写一次后本机将自动记住，下次反馈无需重复填写"
                         )
                         .font(.system(size: 11.5))
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.textTertiary)
                         Spacer()
                         if !contact.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             Button("清空") {
@@ -258,8 +266,9 @@ struct FeedbackSheetView: View {
                                 hasSavedContact = false
                                 UserDefaults.standard.removeObject(forKey: Self.contactStorageKey)
                             }
-                            .font(.system(size: 11.5))
-                            .buttonStyle(.link)
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundColor(Theme.accentDark)
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -267,14 +276,16 @@ struct FeedbackSheetView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("屏幕截图（最多 \(maxImages) 张）：")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundColor(Theme.textSecondary)
                         Spacer()
                         if images.count < maxImages {
                             Button("粘贴剪贴板图片") {
                                 pasteImageFromClipboard()
                             }
-                            .font(.system(size: 11.5))
-                            .buttonStyle(.link)
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundColor(Theme.accentDark)
+                            .buttonStyle(.plain)
                         }
                     }
 
@@ -284,12 +295,12 @@ struct FeedbackSheetView: View {
                                 Image(nsImage: item.image)
                                     .resizable()
                                     .aspectRatio(contentMode: .fill)
-                                    .frame(width: 112, height: 86)
+                                    .frame(width: 112, height: 84)
                                     .clipped()
                                     .cornerRadius(9)
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: 9)
-                                            .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+                                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                            .stroke(Theme.accentSoft, lineWidth: 1)
                                     )
                                     .onTapGesture {
                                         previewImage = item.image
@@ -319,14 +330,14 @@ struct FeedbackSheetView: View {
                                         .font(.system(size: 11))
                                         .multilineTextAlignment(.center)
                                 }
-                                .foregroundColor(.secondary)
-                                .frame(width: 116, height: 86)
-                                .background(isTargeted ? Color.green.opacity(0.08) : Color(nsColor: .controlBackgroundColor).opacity(0.6))
+                                .foregroundColor(isTargeted ? Theme.accentDark : Theme.textSecondary)
+                                .frame(width: 116, height: 84)
+                                .background(isTargeted ? Theme.accentTint : Color(red: 0.976, green: 0.988, blue: 0.992))
                                 .cornerRadius(9)
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 9)
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
                                         .stroke(
-                                            isTargeted ? Color.green : Color.secondary.opacity(0.35),
+                                            isTargeted ? Theme.accent : Theme.controlBorder,
                                             style: StrokeStyle(lineWidth: 1.2, dash: [5, 3])
                                         )
                                 )
@@ -341,23 +352,25 @@ struct FeedbackSheetView: View {
 
                 if let errorMessage {
                     Text(errorMessage)
-                        .font(.system(size: 12.5))
-                        .foregroundColor(.red)
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.danger)
                 }
             }
             .padding(20)
 
-            Divider()
+            Rectangle().fill(Theme.cardBorder).frame(height: 1)
 
-            // Footer (no history link per spec)
+            // Footer
             HStack(spacing: 10) {
                 Spacer()
                 Button("取消") {
                     onClose()
                 }
+                .buttonStyle(SubtleButtonStyle())
                 .keyboardShortcut(.cancelAction)
                 .disabled(isSubmitting)
 
+                let canSubmit = !isSubmitting && !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 Button {
                     submitFeedback()
                 } label: {
@@ -365,19 +378,31 @@ struct FeedbackSheetView: View {
                         if isSubmitting {
                             ProgressView()
                                 .controlSize(.small)
+                                .tint(.white)
                         }
-                        Text(isSubmitting ? "提交中..." : "提交")
+                        Text(isSubmitting ? "提交中..." : "提交反馈")
+                            .font(.system(size: 12.5, weight: .bold))
                     }
-                    .frame(minWidth: 56)
+                    .foregroundColor(canSubmit ? .white : Theme.disabledText)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 7)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(canSubmit
+                                  ? AnyShapeStyle(LinearGradient(colors: [Theme.accent, Theme.accentDark],
+                                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                                  : AnyShapeStyle(Theme.disabledBG))
+                    )
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Color(red: 0.09, green: 0.64, blue: 0.29))
-                .disabled(isSubmitting || content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .buttonStyle(.plain)
+                .disabled(!canSubmit)
             }
             .padding(.horizontal, 20)
-            .padding(.vertical, 14)
+            .padding(.vertical, 12)
+            .background(Color(red: 0.984, green: 0.992, blue: 0.996))
         }
         .frame(width: 480)
+        .background(Color.white)
         .sheet(isPresented: Binding(get: { previewImage != nil }, set: { if !$0 { previewImage = nil } })) {
             if let img = previewImage {
                 VStack(spacing: 12) {

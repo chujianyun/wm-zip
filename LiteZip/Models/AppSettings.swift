@@ -12,12 +12,30 @@ struct AppSettings: Codable {
     var autoOpenFolder: Bool = true      // 完成后自动打开文件夹（压缩选中压缩包 / 解压打开目录）
     // 智能清理
     var excludeJunk: Bool = true
-    var noMacOSX: Bool = true
     // 解压
     var conflictPolicy: ConflictPolicy = .rename
     var ignoreJunkOnExtract: Bool = true
-    // 安全
-    var encryptByDefault: Bool = false
+    /// 解压智能防套娃：包内仅单个顶层文件夹时直出，不额外套一层同名目录。
+    var smartNoNesting: Bool = true
+
+    enum CodingKeys: String, CodingKey {
+        case level, defaultEncoding, defaultSaveDir, autoOpenFolder, excludeJunk
+        case conflictPolicy, ignoreJunkOnExtract, smartNoNesting
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        level = (try? c.decodeIfPresent(CompressionLevel.self, forKey: .level)) ?? .standard
+        defaultEncoding = (try? c.decodeIfPresent(EncodingOption.self, forKey: .defaultEncoding)) ?? .auto
+        defaultSaveDir = (try? c.decodeIfPresent(String.self, forKey: .defaultSaveDir)) ?? "~/Desktop/压缩包输出"
+        autoOpenFolder = (try? c.decodeIfPresent(Bool.self, forKey: .autoOpenFolder)) ?? true
+        excludeJunk = (try? c.decodeIfPresent(Bool.self, forKey: .excludeJunk)) ?? true
+        conflictPolicy = (try? c.decodeIfPresent(ConflictPolicy.self, forKey: .conflictPolicy)) ?? .rename
+        ignoreJunkOnExtract = (try? c.decodeIfPresent(Bool.self, forKey: .ignoreJunkOnExtract)) ?? true
+        smartNoNesting = (try? c.decodeIfPresent(Bool.self, forKey: .smartNoNesting)) ?? true
+    }
 
     private static let key = "litezip.settings.v1"
     /// 旧版本可能把默认编码保存成 GBK。升级后仅做一次性迁移，
