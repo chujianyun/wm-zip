@@ -464,6 +464,56 @@ final class AppState: ObservableObject {
         })
     }
 
+    /// 供访达右键「服务 → 使用轻压压缩」在独立 AppState 实例上后台打包，不干扰主窗口状态。
+    func startServiceCompress(urls: [URL], completion: @escaping (Result<URL, Error>) -> Void) {
+        var seen = Set<URL>()
+        let uniqueURLs = urls.filter { url in
+            guard url.isFileURL else { return false }
+            let std = url.standardizedFileURL
+            return seen.insert(std).inserted
+        }
+        let items = uniqueURLs.map { makeItemImmediate($0) }
+        let enc = settings.defaultEncoding
+        let excludeJunk = settings.excludeJunk
+        let level = settings.level
+        let effective = items.filter { !(excludeJunk && $0.isJunk) }
+        guard !effective.isEmpty else {
+            DispatchQueue.main.async {
+                completion(.failure(ZipEngine.EngineError.empty))
+            }
+            return
+        }
+
+        let folders = Set(effective.map { $0.url.resolvingSymlinksInPath().deletingLastPathComponent().path })
+        let dir: URL = folders.count <= 1
+            ? effective[0].url.resolvingSymlinksInPath().deletingLastPathComponent()
+            : settings.resolvedSaveDir
+        let baseName = uniqueArchiveName(ZipEngine.shared.defaultArchiveName(for: effective), in: dir)
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                let outputURL = try ZipEngine.shared.compress(
+                    items: effective,
+                    to: dir,
+                    archiveName: baseName,
+                    encodingOption: enc,
+                    excludeJunk: excludeJunk,
+                    level: level,
+                    progress: { _, _ in },
+                    isCancelled: { false }
+                )
+                DispatchQueue.main.async {
+                    completion(.success(outputURL))
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
+
     func startExtract() {
         guard let url = extractArchiveURL, let plan = extractPlan, !isProcessing, !isLoadingPreview else { return }
         let extractRoot = plan.extractRoot
