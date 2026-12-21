@@ -10,7 +10,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.3"
-    CURRENT_PROJECT_VERSION: "4"
+    CURRENT_PROJECT_VERSION: "5"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_IDENTITY: ""
     CODE_SIGNING_REQUIRED: "NO"
@@ -38,7 +38,7 @@ targets:
         CFBundleName: 轻压
         CFBundleIdentifier: com.wuming.litezip
         CFBundleShortVersionString: "1.3"
-        CFBundleVersion: "4"
+        CFBundleVersion: "5"
         CFBundlePackageType: APPL
         LSMinimumSystemVersion: "13.0"
         LSApplicationCategoryType: public.app-category.utilities
@@ -52,6 +52,15 @@ targets:
               - public.zip-archive
             CFBundleTypeExtensions:
               - zip
+        NSServices:
+          - NSMenuItem:
+              default: 使用轻压压缩
+            NSMessage: compressWithLiteZip
+            NSPortName: LiteZip
+            NSRequiredContext: {}
+            NSSendTypes:
+              - public.file-url
+              - NSFilenamesPboardType
     entitlements:
       path: LiteZip/Support/LiteZip.entitlements
       properties:
