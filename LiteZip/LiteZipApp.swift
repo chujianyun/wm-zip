@@ -15,6 +15,13 @@ final class LiteZipAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = self
+        ServiceJobStore.shared.onIdleCheck = { [weak self] in
+            self?.terminateIfIdleBackgroundService()
+        }
+        // 启动后异步清理上次崩溃或强杀遗留的孤儿暂存目录（不阻塞主界面启动）
+        DispatchQueue.global(qos: .utility).async {
+            StagingRegistry.shared.cleanupOrphans()
+        }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -65,27 +72,84 @@ final class LiteZipAppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
+        launchServiceCompress(urls: urls)
+    }
+
+    /// 启动访达右键后台压缩任务并展示轻量级非激活悬浮进度窗。
+    func launchServiceCompress(urls: [URL]) {
         let jobID = UUID()
         let job = AppState()
+        let plan = job.planServiceCompress(urls: urls)
+        let desiredName = plan?.desiredName ?? "归档"
+        let destDisplay = plan?.saveDir.displayPath ?? ""
+
+        let hudItem = ServiceJobItem(
+            id: jobID,
+            desiredArchiveName: desiredName,
+            destinationDisplayPath: destDisplay
+        )
         activeServiceJobs[jobID] = job
-        job.startServiceCompress(urls: urls) { [weak self] result in
+
+        Task { @MainActor in
+            ServiceJobStore.shared.addJob(hudItem)
+        }
+
+        let progressLock = NSLock()
+        var lastEmit = Date.distantPast
+        let token = hudItem.cancelToken
+
+        job.startServiceCompress(
+            urls: urls,
+            progress: { p, name in
+                progressLock.lock()
+                let now = Date()
+                let shouldEmit = p >= 0.99 || now.timeIntervalSince(lastEmit) >= 0.04
+                if shouldEmit { lastEmit = now }
+                progressLock.unlock()
+                guard shouldEmit else { return }
+
+                Task { @MainActor in
+                    ServiceJobStore.shared.updateProgress(id: jobID, progress: p, statusText: name)
+                }
+            },
+            isCancelled: { token.isCancelled }
+        ) { [weak self] result in
             self?.activeServiceJobs.removeValue(forKey: jobID)
             switch result {
-            case .success(let outputURL):
-                NSWorkspace.shared.activateFileViewerSelecting([outputURL])
+            case .success(let compressResult):
+                Task { @MainActor in
+                    ServiceJobStore.shared.completeJob(id: jobID, result: compressResult)
+                }
+                NSWorkspace.shared.activateFileViewerSelecting([compressResult.outputURL])
             case .failure(let err):
-                NSApp.activate(ignoringOtherApps: true)
-                let alert = NSAlert()
-                alert.messageText = "使用轻压压缩失败"
-                alert.informativeText = err.localizedDescription
-                alert.runModal()
+                if case ZipEngine.EngineError.cancelled = err {
+                    Task { @MainActor in
+                        ServiceJobStore.shared.markCancelled(id: jobID)
+                    }
+                } else {
+                    Task { @MainActor in
+                        ServiceJobStore.shared.markFailed(id: jobID, message: err.localizedDescription)
+                    }
+                    NSApp.activate(ignoringOtherApps: true)
+                    let alert = NSAlert()
+                    alert.messageText = "使用轻压压缩失败"
+                    alert.informativeText = err.localizedDescription
+                    alert.runModal()
+                }
             }
+            self?.terminateIfIdleBackgroundService()
+        }
+    }
 
-            if self?.activeServiceJobs.isEmpty == true,
-               self?.state == nil,
-               !NSApp.windows.contains(where: { $0.isVisible || $0.isMiniaturized }) {
-                NSApp.terminate(nil)
-            }
+    private func terminateIfIdleBackgroundService() {
+        let hasVisibleMainWindow = NSApp.windows.contains { win in
+            !(win is NSPanel) && (win.isVisible || win.isMiniaturized)
+        }
+        if activeServiceJobs.isEmpty,
+           !ServiceJobStore.shared.hasAnyJobs,
+           state == nil,
+           !hasVisibleMainWindow {
+            NSApp.terminate(nil)
         }
     }
 }

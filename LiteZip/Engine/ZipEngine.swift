@@ -14,19 +14,28 @@ final class ZipEngine {
         case unreadable
         case empty
         case pathTraversal(String)
+        case diskFull
 
         var errorDescription: String? {
             switch self {
             case .cancelled:
-                return "已取消"
+                return "已取消压缩，临时文件已清理，目标目录无残留"
             case .unreadable:
                 return "无法读取该压缩包（可能已损坏、带密码加密或格式不支持）"
             case .empty:
                 return "没有可处理的内容"
             case .pathTraversal(let p):
                 return "检测到不安全的路径穿越条目，已中止解压：\(p)"
+            case .diskFull:
+                return "目标磁盘空间不足，已自动清理临时文件"
             }
         }
+    }
+
+    struct CompressResult {
+        let outputURL: URL
+        let desiredFileName: String
+        let renamedDueToConflict: Bool
     }
 
     // MARK: - 垃圾文件判定
@@ -71,61 +80,100 @@ final class ZipEngine {
                   level: CompressionLevel = .standard,
                   progress: @escaping (Double, String) -> Void,
                   isCancelled: @escaping () -> Bool) throws -> URL {
-        // 1) 收集待写入条目
-        var pending: [Pending] = []
-        let fm = FileManager.default
-        for item in items {
-            if excludeJunk && (item.isJunk || Self.isJunkName(item.name)) { continue }
-            if item.isDirectory {
-                // 统一解析符号链接（/tmp -> /private/tmp），避免前缀匹配失败导致结构被压平
-                let base = item.url.resolvingSymlinksInPath()
-                let basePath = base.path
-                let rootName = item.url.lastPathComponent
-                pending.append(Pending(archivePath: rootName + "/", fileURL: item.url, isDirectory: true))
-                guard let en = fm.enumerator(at: base,
-                                             includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey],
-                                             options: [],
-                                             errorHandler: nil) else { continue }
-                for case let u as URL in en {
-                    if isCancelled() { throw EngineError.cancelled }
-                    let uPath = u.resolvingSymlinksInPath().path
-                    guard uPath.hasPrefix(basePath) else { continue }
-                    var rel = String(uPath.dropFirst(basePath.count))
-                    while rel.hasPrefix("/") { rel.removeFirst() }
-                    if rel.isEmpty { continue }
-                    let isDir = (try? u.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
-                    let ap = rootName + "/" + rel + (isDir ? "/" : "")
-                    if excludeJunk && Self.isJunkPath(ap) { continue }
-                    pending.append(Pending(archivePath: ap, fileURL: u, isDirectory: isDir))
-                }
-            } else {
-                pending.append(Pending(archivePath: item.name, fileURL: item.url, isDirectory: false))
-            }
-        }
-        let fileEntries = pending.filter { !$0.isDirectory }
-        guard !pending.isEmpty else { throw EngineError.empty }
+        try compressDetailed(
+            items: items,
+            to: destDir,
+            archiveName: archiveName,
+            encodingOption: encodingOption,
+            excludeJunk: excludeJunk,
+            level: level,
+            progress: progress,
+            isCancelled: isCancelled
+        ).outputURL
+    }
 
-        // 2) 决定编码：auto → UTF-8（非 ASCII 名置 UTF-8 标志位，纯 ASCII 名与标准 ZIP 一致不置位）。
-        let resolved = encodingOption.writeEncoding
+    func compressDetailed(items: [CompressItem],
+                          to destDir: URL,
+                          archiveName: String,
+                          encodingOption: EncodingOption,
+                          excludeJunk: Bool,
+                          level: CompressionLevel = .standard,
+                          progress: @escaping (Double, String) -> Void,
+                          isCancelled: @escaping () -> Bool) throws -> CompressResult {
+        guard !items.isEmpty else { throw EngineError.empty }
+        if isCancelled() { throw EngineError.cancelled }
 
-        // 3) 计算总字节数用于进度
-        var totalBytes: Int64 = 0
-        var sizes: [String: Int64] = [:]
-        for e in fileEntries {
-            guard let u = e.fileURL else { continue }
-            let s = (try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize.map { Int64($0) } ?? 0
-            sizes[e.archivePath] = s
-            totalBytes += s
-        }
+        // 0) 前置写权限校验 & 同目录隐藏暂存目录创建（只读目录在扫描大文件前立即失败）
+        let session = try AtomicStagingSession(destinationDirectory: destDir)
+        let stagingDirCanonicalPath = session.stagingDirURL.resolvingSymlinksInPath().standardizedFileURL.path
+        var writer: ZipWriter?
 
-        // 4) 流式写入
-        let cleanName = archiveName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let finalFileName = cleanName.lowercased().hasSuffix(".zip") ? cleanName : cleanName + ".zip"
-        let destURL = destDir.appendingPathComponent(finalFileName)
-        try? fm.removeItem(at: destURL)
-        let writer = try ZipWriter(url: destURL, encoding: resolved, level: level)
-        var done: Int64 = 0
         do {
+            // 1) 收集待写入条目（无条件跳过任意 .wmzip-tmp-* 暂存目录，彻底杜绝自包含）
+            var pending: [Pending] = []
+            let fm = FileManager.default
+            for item in items {
+                if isCancelled() { throw EngineError.cancelled }
+                if AtomicStagingSession.isStagingDirectoryName(item.name) { continue }
+                if excludeJunk && (item.isJunk || Self.isJunkName(item.name)) { continue }
+                if item.isDirectory {
+                    // 统一解析符号链接（/tmp -> /private/tmp），避免前缀匹配失败导致结构被压平
+                    let base = item.url.resolvingSymlinksInPath().standardizedFileURL
+                    let basePath = base.path
+                    if basePath == stagingDirCanonicalPath { continue }
+                    let rootName = item.url.lastPathComponent
+                    pending.append(Pending(archivePath: rootName + "/", fileURL: item.url, isDirectory: true))
+                    guard let en = fm.enumerator(at: base,
+                                                 includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey],
+                                                 options: [],
+                                                 errorHandler: nil) else { continue }
+                    for case let u as URL in en {
+                        if isCancelled() { throw EngineError.cancelled }
+                        let lastComp = u.lastPathComponent
+                        let uCanonical = u.resolvingSymlinksInPath().standardizedFileURL
+                        let uPath = uCanonical.path
+                        if AtomicStagingSession.isStagingDirectoryName(lastComp) || uPath == stagingDirCanonicalPath {
+                            en.skipDescendants()
+                            continue
+                        }
+                        guard uPath.hasPrefix(basePath) else { continue }
+                        var rel = String(uPath.dropFirst(basePath.count))
+                        while rel.hasPrefix("/") { rel.removeFirst() }
+                        if rel.isEmpty { continue }
+                        let isDir = (try? u.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
+                        let ap = rootName + "/" + rel + (isDir ? "/" : "")
+                        if excludeJunk && Self.isJunkPath(ap) {
+                            if isDir { en.skipDescendants() }
+                            continue
+                        }
+                        pending.append(Pending(archivePath: ap, fileURL: u, isDirectory: isDir))
+                    }
+                } else {
+                    pending.append(Pending(archivePath: item.name, fileURL: item.url, isDirectory: false))
+                }
+            }
+            let fileEntries = pending.filter { !$0.isDirectory }
+            guard !pending.isEmpty else { throw EngineError.empty }
+
+            // 2) 决定编码：auto → UTF-8（非 ASCII 名置 UTF-8 标志位，纯 ASCII 名与标准 ZIP 一致不置位）。
+            let resolved = encodingOption.writeEncoding
+
+            // 3) 计算总字节数用于进度
+            var totalBytes: Int64 = 0
+            var sizes: [String: Int64] = [:]
+            for e in fileEntries {
+                guard let u = e.fileURL else { continue }
+                let s = (try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize.map { Int64($0) } ?? 0
+                sizes[e.archivePath] = s
+                totalBytes += s
+            }
+
+            // 4) 流式写入隐藏临时目录内的非 .zip 暂存文件（payload.part）
+            let stagedPayloadURL = session.stagedFileURL(name: "payload.part")
+            let zipWriter = try ZipWriter(url: stagedPayloadURL, encoding: resolved, level: level)
+            writer = zipWriter
+
+            var done: Int64 = 0
             for e in pending {
                 if isCancelled() { throw EngineError.cancelled }
                 var attrs: [FileAttributeKey: Any] = [:]
@@ -134,36 +182,64 @@ final class ZipEngine {
                 let perms = (attrs[.posixPermissions] as? NSNumber)?.uint16Value ?? (e.isDirectory ? 0o755 : 0o644)
                 if e.isDirectory {
                     progress(totalBytes > 0 ? min(0.99, Double(done) / Double(totalBytes)) : 0.0, e.archivePath)
-                    try writer.addDirectory(path: e.archivePath, modDate: mod, permissions: perms)
+                    try zipWriter.addDirectory(path: e.archivePath, modDate: mod, permissions: perms)
                 } else if let u = e.fileURL {
                     let expected = sizes[e.archivePath] ?? 0
                     var reportedForFile: Int64 = 0
                     progress(totalBytes > 0 ? min(0.99, Double(done) / Double(totalBytes)) : 0.0, e.archivePath)
-                    try writer.addFile(path: e.archivePath, fileURL: u, modDate: mod, permissions: perms,
-                                       onReadBytes: { delta in
-                                           if delta > 0 {
-                                               reportedForFile += delta
-                                               let current = min(done + reportedForFile, done + expected)
-                                               let p = totalBytes > 0 ? min(0.99, Double(current) / Double(totalBytes)) : 0.99
-                                               progress(p, e.archivePath)
-                                           }
-                                       },
-                                       isCancelled: isCancelled)
+                    try zipWriter.addFile(path: e.archivePath, fileURL: u, modDate: mod, permissions: perms,
+                                          onReadBytes: { delta in
+                                              if delta > 0 {
+                                                  reportedForFile += delta
+                                                  let current = min(done + reportedForFile, done + expected)
+                                                  let p = totalBytes > 0 ? min(0.99, Double(current) / Double(totalBytes)) : 0.99
+                                                  progress(p, e.archivePath)
+                                              }
+                                          },
+                                          isCancelled: isCancelled)
                     done += expected
                     progress(totalBytes > 0 ? min(0.99, Double(done) / Double(totalBytes)) : 0.99, e.archivePath)
                 }
             }
-            progress(0.99, "写入归档索引…")
-            try writer.finish()
+
+            // 5) 写入 Central Directory + EOCD、刷盘关闭并校验完整性
+            progress(0.99, "正在写入归档索引并安全落盘…")
+            let summary = try zipWriter.finish()
+            try AtomicStagingSession.verifyZipPayload(at: stagedPayloadURL, expectedByteSize: summary.bytesWritten)
+
+            // 6) 同卷原子排他移出（目标重名自动顺延，绝不覆盖已有文件）
+            let commit = try session.commitSingle(stagedFileURL: stagedPayloadURL, desiredStem: archiveName, fileExtension: "zip")
+            progress(1.0, commit.finalURL.lastPathComponent)
+            return CompressResult(
+                outputURL: commit.finalURL,
+                desiredFileName: commit.desiredFileName,
+                renamedDueToConflict: commit.renamedDueToConflict
+            )
         } catch {
-            try? fm.removeItem(at: destURL)   // 失败/取消时清理半成品
+            writer?.abortAndClose()
+            session.abort()
             if case ZipWriter.ZipError.cancelled = error {
                 throw EngineError.cancelled
             }
+            if Self.isDiskFullError(error) {
+                throw EngineError.diskFull
+            }
             throw error
         }
-        progress(1.0, finalFileName)
-        return destURL
+    }
+
+    private static func isDiskFullError(_ error: Error) -> Bool {
+        let nsErr = error as NSError
+        if nsErr.domain == NSCocoaErrorDomain && nsErr.code == NSFileWriteOutOfSpaceError {
+            return true
+        }
+        if nsErr.domain == NSPOSIXErrorDomain && nsErr.code == Int(ENOSPC) {
+            return true
+        }
+        if let underlying = nsErr.userInfo[NSUnderlyingErrorKey] as? NSError {
+            return isDiskFullError(underlying)
+        }
+        return false
     }
 
     // MARK: - 编码自动检测

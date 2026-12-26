@@ -28,11 +28,12 @@ final class AppState: ObservableObject {
     @Published var progress: Double = 0
     @Published var currentFileName: String = ""
     @Published var bannerText: String?
+    @Published var bannerNote: String?
     @Published var bannerIsError = false
     @Published var lastResultURL: URL?
     @Published var lastResultIsDirectory = false
 
-    private var cancelled = false
+    private let cancelToken = CancellationToken()
     private var userEditedArchiveName = false
     private var previewGeneration = 0
     private var lastProgressUpdate = Date.distantPast
@@ -362,19 +363,21 @@ final class AppState: ObservableObject {
         isProcessing = true
         progress = 0
         currentFileName = ""
-        cancelled = false
+        cancelToken.reset()
         bannerText = nil
+        bannerNote = nil
+        bannerIsError = false
         lastResultURL = nil
         lastProgressUpdate = .distantPast
     }
 
-    private func finishWork(_ msg: String, resultURL: URL, isDirectory: Bool) {
+    private func finishWork(_ msg: String, note: String? = nil, resultURL: URL, isDirectory: Bool) {
         isProcessing = false
         progress = 1
         currentFileName = ""
         lastResultURL = resultURL
         lastResultIsDirectory = isDirectory
-        showBanner(msg, isError: false)
+        showBanner(msg, note: note, isError: false)
     }
 
     private func failWork(_ msg: String) {
@@ -382,12 +385,13 @@ final class AppState: ObservableObject {
         progress = 0
         currentFileName = ""
         lastResultURL = nil
-        showBanner(msg, isError: true)
+        showBanner(msg, note: nil, isError: true)
     }
 
     func cancel() {
         guard isProcessing else { return }
-        cancelled = true
+        cancelToken.cancel()
+        currentFileName = "正在取消并清理临时文件…"
     }
 
     func revealLastResultInFinder() {
@@ -401,20 +405,24 @@ final class AppState: ObservableObject {
 
     func dismissBanner() {
         bannerText = nil
+        bannerNote = nil
         lastResultURL = nil
     }
 
-    private func showBanner(_ text: String, isError: Bool) {
+    private func showBanner(_ text: String, note: String? = nil, isError: Bool) {
         bannerText = text
+        bannerNote = note
         bannerIsError = isError
     }
 
-    private func runBackground(_ work: @escaping (@escaping (Double, String) -> Void) throws -> URL,
-                               onSuccess: @escaping (URL) -> Void) {
+    private func runBackground<ResultValue>(
+        _ work: @escaping (@escaping (Double, String) -> Void) throws -> ResultValue,
+        onSuccess: @escaping (ResultValue) -> Void
+    ) {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let report: (Double, String) -> Void = { p, name in
                 let now = Date()
-                let shouldEmit = p >= 1.0 || now.timeIntervalSince(self?.lastProgressUpdate ?? .distantPast) >= 0.04
+                let shouldEmit = p >= 0.99 || now.timeIntervalSince(self?.lastProgressUpdate ?? .distantPast) >= 0.04
                 guard shouldEmit else { return }
                 self?.lastProgressUpdate = now
                 DispatchQueue.main.async {
@@ -423,8 +431,8 @@ final class AppState: ObservableObject {
                 }
             }
             do {
-                let url = try work(report)
-                DispatchQueue.main.async { onSuccess(url) }
+                let value = try work(report)
+                DispatchQueue.main.async { onSuccess(value) }
             } catch {
                 let msg = error.localizedDescription
                 DispatchQueue.main.async { self?.failWork(msg) }
@@ -449,23 +457,36 @@ final class AppState: ObservableObject {
         let level = settings.level
         let dir = plan.saveDirectory
         let autoOpen = settings.autoOpenFolder
-        let baseName = uniqueArchiveName(effectiveArchiveStem, in: dir)
+        let desiredStem = effectiveArchiveStem
+        let token = cancelToken
         beginWork()
-        runBackground({ [weak self] report in
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            return try ZipEngine.shared.compress(items: items, to: dir, archiveName: baseName,
-                                                 encodingOption: enc, excludeJunk: excludeJunk, level: level,
-                                                 progress: report, isCancelled: { self?.cancelled ?? false })
-        }, onSuccess: { [weak self] url in
+        runBackground({ report in
+            return try ZipEngine.shared.compressDetailed(
+                items: items,
+                to: dir,
+                archiveName: desiredStem,
+                encodingOption: enc,
+                excludeJunk: excludeJunk,
+                level: level,
+                progress: report,
+                isCancelled: { token.isCancelled }
+            )
+        }, onSuccess: { [weak self] result in
             let skipped = self?.skippedJunkCount ?? 0
             let suffix = (excludeJunk && skipped > 0) ? "（已排除 \(skipped) 个系统文件）" : ""
-            self?.finishWork("已压缩到 \(url.displayPath)\(suffix)", resultURL: url, isDirectory: false)
-            if autoOpen { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+            let note = result.renamedDueToConflict ? "目标目录已有同名文件，已自动顺延且未覆盖" : nil
+            self?.finishWork(
+                "已压缩到 \(result.outputURL.displayPath)\(suffix)",
+                note: note,
+                resultURL: result.outputURL,
+                isDirectory: false
+            )
+            if autoOpen { NSWorkspace.shared.activateFileViewerSelecting([result.outputURL]) }
         })
     }
 
-    /// 供访达右键「服务 → 使用轻压压缩」在独立 AppState 实例上后台打包，不干扰主窗口状态。
-    func startServiceCompress(urls: [URL], completion: @escaping (Result<URL, Error>) -> Void) {
+    /// 计算访达右键服务的目标保存目录与期望归档名（用于在启动压缩前即时展示悬浮进度窗）。
+    func planServiceCompress(urls: [URL]) -> (effective: [CompressItem], saveDir: URL, desiredName: String)? {
         var seen = Set<URL>()
         let uniqueURLs = urls.filter { url in
             guard url.isFileURL else { return false }
@@ -473,38 +494,50 @@ final class AppState: ObservableObject {
             return seen.insert(std).inserted
         }
         let items = uniqueURLs.map { makeItemImmediate($0) }
-        let enc = settings.defaultEncoding
         let excludeJunk = settings.excludeJunk
-        let level = settings.level
         let effective = items.filter { !(excludeJunk && $0.isJunk) }
-        guard !effective.isEmpty else {
+        guard !effective.isEmpty else { return nil }
+
+        let folders = Set(effective.map { $0.url.resolvingSymlinksInPath().deletingLastPathComponent().path })
+        let dir: URL = folders.count <= 1
+            ? effective[0].url.resolvingSymlinksInPath().deletingLastPathComponent()
+            : settings.resolvedSaveDir
+        let desiredName = ZipEngine.shared.defaultArchiveName(for: effective)
+        return (effective, dir, desiredName)
+    }
+
+    /// 供访达右键「服务 → 使用轻压压缩」在独立 AppState 实例上后台打包，支持实时进度与任务取消。
+    func startServiceCompress(
+        urls: [URL],
+        progress: @escaping (Double, String) -> Void = { _, _ in },
+        isCancelled: @escaping () -> Bool = { false },
+        completion: @escaping (Result<ZipEngine.CompressResult, Error>) -> Void
+    ) {
+        guard let plan = planServiceCompress(urls: urls) else {
             DispatchQueue.main.async {
                 completion(.failure(ZipEngine.EngineError.empty))
             }
             return
         }
 
-        let folders = Set(effective.map { $0.url.resolvingSymlinksInPath().deletingLastPathComponent().path })
-        let dir: URL = folders.count <= 1
-            ? effective[0].url.resolvingSymlinksInPath().deletingLastPathComponent()
-            : settings.resolvedSaveDir
-        let baseName = uniqueArchiveName(ZipEngine.shared.defaultArchiveName(for: effective), in: dir)
+        let enc = settings.defaultEncoding
+        let excludeJunk = settings.excludeJunk
+        let level = settings.level
 
         DispatchQueue.global(qos: .userInitiated).async {
             do {
-                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                let outputURL = try ZipEngine.shared.compress(
-                    items: effective,
-                    to: dir,
-                    archiveName: baseName,
+                let result = try ZipEngine.shared.compressDetailed(
+                    items: plan.effective,
+                    to: plan.saveDir,
+                    archiveName: plan.desiredName,
                     encodingOption: enc,
                     excludeJunk: excludeJunk,
                     level: level,
-                    progress: { _, _ in },
-                    isCancelled: { false }
+                    progress: progress,
+                    isCancelled: isCancelled
                 )
                 DispatchQueue.main.async {
-                    completion(.success(outputURL))
+                    completion(.success(result))
                 }
             } catch {
                 DispatchQueue.main.async {
@@ -523,25 +556,17 @@ final class AppState: ObservableObject {
         let conflict = settings.conflictPolicy
         let autoOpen = settings.autoOpenFolder
         let fixedCount = extractEntries.filter { $0.needsFix && !(ignoreJunk && $0.isJunk) }.count
+        let token = cancelToken
         beginWork()
-        runBackground({ [weak self] report in
+        runBackground({ report in
             try FileManager.default.createDirectory(at: extractRoot, withIntermediateDirectories: true)
             _ = try ZipEngine.shared.extract(url, to: extractRoot, encodingOption: enc, excludeJunk: ignoreJunk,
-                                             conflict: conflict, progress: report, isCancelled: { self?.cancelled ?? false })
+                                             conflict: conflict, progress: report, isCancelled: { token.isCancelled })
             return FileManager.default.fileExists(atPath: revealURL.path) ? revealURL : extractRoot
         }, onSuccess: { [weak self] targetURL in
             let fixHint = fixedCount > 0 ? "（已修复 \(fixedCount) 处乱码文件名）" : ""
             self?.finishWork("已解压到 \(targetURL.displayPath)\(fixHint)", resultURL: targetURL, isDirectory: true)
             if autoOpen { NSWorkspace.shared.open(targetURL) }
         })
-    }
-
-    private func uniqueArchiveName(_ base: String, in dir: URL) -> String {
-        let fm = FileManager.default
-        var name = base, i = 2
-        while fm.fileExists(atPath: dir.appendingPathComponent(name + ".zip").path) {
-            name = "\(base) \(i)"; i += 1
-        }
-        return name
     }
 }
