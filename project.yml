@@ -71,3 +71,38 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.wuming.litezip
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+  LiteZipTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: LiteZipTests
+    dependencies:
+      - target: LiteZip
+      - package: ZIPFoundation
+        product: ZIPFoundation
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.wuming.litezip.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/LiteZip.app/Contents/MacOS/LiteZip"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  LiteZip:
+    build:
+      targets:
+        LiteZip: all
+        LiteZipTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - LiteZipTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

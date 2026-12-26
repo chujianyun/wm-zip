@@ -8,27 +8,43 @@
 
 /* Begin PBXBuildFile section */
 		020D7C6BC7499F7ADEAF226F /* ZipWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F214EB957498F20090CCB9A /* ZipWriter.swift */; };
+		0380F76F48ED096C435E6247 /* AtomicStaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB351189C71144EE2D6EEE4 /* AtomicStaging.swift */; };
 		10E7EEF4FB864AF345D96165 /* StringEncoding+LiteZip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62068932753D300ABD63B28D /* StringEncoding+LiteZip.swift */; };
 		1954CEC77DCF54027BA756A8 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F95714F8929D7C4F9DCEB9E /* AppSettings.swift */; };
 		2079274D1DF79FB3C93A7C0A /* ExtractPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E388FC8E72EA8904FAA99418 /* ExtractPanel.swift */; };
 		3A2EAC3D68DD5017643C1AD7 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5A1CD1E8B0EB888BC3A3450 /* ContentView.swift */; };
 		3B8E7C25990883A69CF99778 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DA1ABBD0102F82C07EA84D0 /* Theme.swift */; };
 		473A8E3752CDD8CE876CD28C /* DropZone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AD764869A291F33375852E7 /* DropZone.swift */; };
+		4FAD3ADC53E9C6A51CCAE643 /* EndToEndAcceptanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B763BAB7CC240718760E14BC /* EndToEndAcceptanceTests.swift */; };
+		660236D928EEB5D05FA0A1E3 /* ServiceProgressPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 307E6AB45670C5A7317EF488 /* ServiceProgressPanel.swift */; };
 		774302A92CC4B5AD58E63855 /* FeedbackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5AC18DC1A7C412229362862 /* FeedbackView.swift */; };
 		77835D353AFFD4B60A2C3990 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21FCC4C042C9BC7855C0CCE3 /* Models.swift */; };
 		80664EBF0AD28B3EACB783AD /* LiteZipApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3690AF968F00C1D39C0E96D5 /* LiteZipApp.swift */; };
 		8D74A842DF991C7808F0F19A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F10AFA8AA41E3E67A0ABF0F /* SettingsView.swift */; };
 		B3423ECC778360A736D5443D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA8F2CBE4025F1DA004958EA /* Assets.xcassets */; };
 		B9CCC96DB28446D1A5956124 /* ZipEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2375A93CBBED5A131BB4672C /* ZipEngine.swift */; };
+		C3397790A84D33FEA662FF8E /* AtomicStagingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9B9434FD5D665E62ACCBECC /* AtomicStagingTests.swift */; };
 		DCA3A498265E74A5C282EB95 /* CompressPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A7217D4AEF227F4C39ADAE /* CompressPanel.swift */; };
 		F4B30427C222BFC9D0CF1263 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB3F3EFD0DD32F5207655572 /* AppState.swift */; };
 		FA110FE1B482A01E810C8530 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 0DB7B5AD54E2DFB71C4C4133 /* ZIPFoundation */; };
+		FE8D50049D98E8B28DA46AE2 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = E307E7CDDC097F2C6BA6700A /* ZIPFoundation */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		9D15E81115354F7CAA4B1D41 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 20DD3175F2002FF5CDDB1F02 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F03CC8148185050AA9F39E4A;
+			remoteInfo = LiteZip;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		204EB02AE8AD445B7B92A426 /* LiteZip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LiteZip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		21FCC4C042C9BC7855C0CCE3 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		2375A93CBBED5A131BB4672C /* ZipEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipEngine.swift; sourceTree = "<group>"; };
+		307E6AB45670C5A7317EF488 /* ServiceProgressPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceProgressPanel.swift; sourceTree = "<group>"; };
 		3690AF968F00C1D39C0E96D5 /* LiteZipApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiteZipApp.swift; sourceTree = "<group>"; };
 		3C5E9DF6AFC78295941C7D4B /* LiteZip.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LiteZip.entitlements; sourceTree = "<group>"; };
 		62068932753D300ABD63B28D /* StringEncoding+LiteZip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StringEncoding+LiteZip.swift"; sourceTree = "<group>"; };
@@ -41,9 +57,13 @@
 		AA8F2CBE4025F1DA004958EA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AB3F3EFD0DD32F5207655572 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		B5A1CD1E8B0EB888BC3A3450 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		B763BAB7CC240718760E14BC /* EndToEndAcceptanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndToEndAcceptanceTests.swift; sourceTree = "<group>"; };
+		C9B9434FD5D665E62ACCBECC /* AtomicStagingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtomicStagingTests.swift; sourceTree = "<group>"; };
 		E388FC8E72EA8904FAA99418 /* ExtractPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtractPanel.swift; sourceTree = "<group>"; };
+		EAB351189C71144EE2D6EEE4 /* AtomicStaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtomicStaging.swift; sourceTree = "<group>"; };
 		F5AC18DC1A7C412229362862 /* FeedbackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackView.swift; sourceTree = "<group>"; };
 		F6E4ACFE61211D0763E0B0BD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		FB4BE5BF8BB83D9BDD8AEA9C /* LiteZipTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LiteZipTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -52,6 +72,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				FA110FE1B482A01E810C8530 /* ZIPFoundation in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8867C8F7B8A832B94AD960A6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FE8D50049D98E8B28DA46AE2 /* ZIPFoundation in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -89,6 +117,7 @@
 				7AD764869A291F33375852E7 /* DropZone.swift */,
 				E388FC8E72EA8904FAA99418 /* ExtractPanel.swift */,
 				F5AC18DC1A7C412229362862 /* FeedbackView.swift */,
+				307E6AB45670C5A7317EF488 /* ServiceProgressPanel.swift */,
 				6F10AFA8AA41E3E67A0ABF0F /* SettingsView.swift */,
 				9DA1ABBD0102F82C07EA84D0 /* Theme.swift */,
 			);
@@ -98,6 +127,7 @@
 		319D014E19B230D21543E31A /* Engine */ = {
 			isa = PBXGroup;
 			children = (
+				EAB351189C71144EE2D6EEE4 /* AtomicStaging.swift */,
 				62068932753D300ABD63B28D /* StringEncoding+LiteZip.swift */,
 				2375A93CBBED5A131BB4672C /* ZipEngine.swift */,
 				8F214EB957498F20090CCB9A /* ZipWriter.swift */,
@@ -109,14 +139,25 @@
 			isa = PBXGroup;
 			children = (
 				204EB02AE8AD445B7B92A426 /* LiteZip.app */,
+				FB4BE5BF8BB83D9BDD8AEA9C /* LiteZipTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		413F4BE6AD4B70E750B6472F /* LiteZipTests */ = {
+			isa = PBXGroup;
+			children = (
+				C9B9434FD5D665E62ACCBECC /* AtomicStagingTests.swift */,
+				B763BAB7CC240718760E14BC /* EndToEndAcceptanceTests.swift */,
+			);
+			path = LiteZipTests;
 			sourceTree = "<group>";
 		};
 		7017CE778CB42CFBF602E353 = {
 			isa = PBXGroup;
 			children = (
 				1C5B1C6A208397063BEDF42D /* LiteZip */,
+				413F4BE6AD4B70E750B6472F /* LiteZipTests */,
 				3614F012D417C19ACA5AAB8E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -141,6 +182,26 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		20402E0EFC33F3B75657BB64 /* LiteZipTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5F3B9355C790D97462ACD8B2 /* Build configuration list for PBXNativeTarget "LiteZipTests" */;
+			buildPhases = (
+				77A26A5A8454831CA868E81F /* Sources */,
+				8867C8F7B8A832B94AD960A6 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				80EAA80F3EA40763532B8FE4 /* PBXTargetDependency */,
+			);
+			name = LiteZipTests;
+			packageProductDependencies = (
+				E307E7CDDC097F2C6BA6700A /* ZIPFoundation */,
+			);
+			productName = LiteZipTests;
+			productReference = FB4BE5BF8BB83D9BDD8AEA9C /* LiteZipTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		F03CC8148185050AA9F39E4A /* LiteZip */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 1AE4E501FFFBD8BE852ABFCE /* Build configuration list for PBXNativeTarget "LiteZip" */;
@@ -170,6 +231,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					20402E0EFC33F3B75657BB64 = {
+						DevelopmentTeam = "";
+					};
 					F03CC8148185050AA9F39E4A = {
 						DevelopmentTeam = "";
 					};
@@ -193,6 +257,7 @@
 			projectRoot = "";
 			targets = (
 				F03CC8148185050AA9F39E4A /* LiteZip */,
+				20402E0EFC33F3B75657BB64 /* LiteZipTests */,
 			);
 		};
 /* End PBXProject section */
@@ -209,12 +274,22 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		77A26A5A8454831CA868E81F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C3397790A84D33FEA662FF8E /* AtomicStagingTests.swift in Sources */,
+				4FAD3ADC53E9C6A51CCAE643 /* EndToEndAcceptanceTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B005AA3A3EDDF21082BB1621 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				1954CEC77DCF54027BA756A8 /* AppSettings.swift in Sources */,
 				F4B30427C222BFC9D0CF1263 /* AppState.swift in Sources */,
+				0380F76F48ED096C435E6247 /* AtomicStaging.swift in Sources */,
 				DCA3A498265E74A5C282EB95 /* CompressPanel.swift in Sources */,
 				3A2EAC3D68DD5017643C1AD7 /* ContentView.swift in Sources */,
 				473A8E3752CDD8CE876CD28C /* DropZone.swift in Sources */,
@@ -222,6 +297,7 @@
 				774302A92CC4B5AD58E63855 /* FeedbackView.swift in Sources */,
 				80664EBF0AD28B3EACB783AD /* LiteZipApp.swift in Sources */,
 				77835D353AFFD4B60A2C3990 /* Models.swift in Sources */,
+				660236D928EEB5D05FA0A1E3 /* ServiceProgressPanel.swift in Sources */,
 				8D74A842DF991C7808F0F19A /* SettingsView.swift in Sources */,
 				10E7EEF4FB864AF345D96165 /* StringEncoding+LiteZip.swift in Sources */,
 				3B8E7C25990883A69CF99778 /* Theme.swift in Sources */,
@@ -232,7 +308,32 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		80EAA80F3EA40763532B8FE4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F03CC8148185050AA9F39E4A /* LiteZip */;
+			targetProxy = 9D15E81115354F7CAA4B1D41 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		34B48E73EB8B2F391EDA6ED7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.wuming.litezip.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LiteZip.app/Contents/MacOS/LiteZip";
+			};
+			name = Release;
+		};
 		5F707DA3CAB97215602CB4A9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -250,6 +351,23 @@
 				SDKROOT = macosx;
 			};
 			name = Release;
+		};
+		9A3502947C3DDB292983DF65 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.wuming.litezip.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LiteZip.app/Contents/MacOS/LiteZip";
+			};
+			name = Debug;
 		};
 		9A5CE38AB836068594C6851A /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -414,6 +532,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		5F3B9355C790D97462ACD8B2 /* Build configuration list for PBXNativeTarget "LiteZipTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9A3502947C3DDB292983DF65 /* Debug */,
+				34B48E73EB8B2F391EDA6ED7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		9CF37FD8BF7E58E1250F345B /* Build configuration list for PBXProject "LiteZip" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -438,6 +565,11 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		0DB7B5AD54E2DFB71C4C4133 /* ZIPFoundation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8131DC3A88DCFEBF6515A776 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
+			productName = ZIPFoundation;
+		};
+		E307E7CDDC097F2C6BA6700A /* ZIPFoundation */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 8131DC3A88DCFEBF6515A776 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
 			productName = ZIPFoundation;

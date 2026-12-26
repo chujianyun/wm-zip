@@ -116,11 +116,17 @@ final class ZipWriter {
 
     private static let chunkSize = 64 * 1024
 
+    struct FinishSummary {
+        let bytesWritten: UInt64
+        let entryCount: Int
+    }
+
     private let handle: FileHandle
     private let encoding: String.Encoding
     private let forceStore: Bool
     private var records: [CDRecord] = []
     private var offset: UInt64 = 0
+    private var isClosed = false
 
     /// - Parameters:
     ///   - encoding: 文件名编码。为 .utf8 时置 bit 11 标志位；否则写对应字节且不置标志位。
@@ -130,6 +136,17 @@ final class ZipWriter {
         self.handle = try FileHandle(forWritingTo: url)
         self.encoding = encoding
         self.forceStore = (level == .fast)
+    }
+
+    deinit {
+        abortAndClose()
+    }
+
+    /// 取消或异常退出时显式关闭文件描述符，避免删除临时目录时句柄占用。
+    func abortAndClose() {
+        guard !isClosed else { return }
+        isClosed = true
+        try? handle.close()
     }
 
     /// 内存数据写入（适用于小数据与单元测试）
@@ -420,7 +437,8 @@ final class ZipWriter {
                                 offset: entryOffset, extAttr: extAttr))
     }
 
-    func finish() throws {
+    @discardableResult
+    func finish() throws -> FinishSummary {
         guard offset <= UInt32.max else { throw ZipError.tooLarge("Central Directory") }
         let cdStart = UInt32(offset)
         var cd = Data()
@@ -460,7 +478,10 @@ final class ZipWriter {
         eocd.appendU32(cdStart)
         eocd.appendU16(0)                       // comment length
         try write(eocd)
+        try handle.synchronize()
+        isClosed = true
         try handle.close()
+        return FinishSummary(bytesWritten: offset, entryCount: records.count)
     }
 
     private func write(_ d: Data) throws {

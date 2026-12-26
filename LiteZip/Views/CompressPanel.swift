@@ -36,8 +36,12 @@ struct CompressPanel: View {
                     onTap: { state.pickFiles() },
                     onClear: { state.clearCompress() }
                 )
+                .disabled(state.isProcessing)
+                .opacity(state.isProcessing ? 0.55 : 1.0)
                 CompressFileList()
                 SmartOutputBar()
+                    .disabled(state.isProcessing)
+                    .opacity(state.isProcessing ? 0.72 : 1.0)
             }
         }
     }
@@ -148,6 +152,8 @@ struct CompressFileList: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(state.isProcessing)
+                .opacity(state.isProcessing ? 0.45 : 1.0)
             }
             .padding(.horizontal, 14).padding(.vertical, 9)
             .background(Color(red: 0.973, green: 0.980, blue: 0.988))
@@ -236,7 +242,8 @@ struct CompressRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .opacity(isHovered ? 1.0 : 0.4)
+            .disabled(state.isProcessing)
+            .opacity(state.isProcessing ? 0.2 : (isHovered ? 1.0 : 0.4))
             .onHover { isRemoveHovered = $0 }
             .help("从列表移除")
         }

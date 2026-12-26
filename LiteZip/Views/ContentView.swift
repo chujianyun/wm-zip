@@ -176,11 +176,21 @@ struct ProgressBar: View {
     }
 
     private var statusText: String {
-        let prefix = mode == .compress ? "正在压缩：" : "正在解压："
         if currentFileName.isEmpty {
             return mode == .compress ? "正在准备压缩任务…" : "正在准备解压任务…"
         }
+        if currentFileName.hasPrefix("正在") {
+            return currentFileName
+        }
+        let prefix = mode == .compress ? "正在压缩：" : "正在解压："
         return prefix + currentFileName
+    }
+
+    private var stageBadgeText: String? {
+        guard mode == .compress else { return nil }
+        if currentFileName.contains("取消") { return "正在清理临时文件" }
+        if value >= 0.99 { return "原子移出中" }
+        return "安全暂存中 · 完成后生成"
     }
 
     var body: some View {
@@ -192,6 +202,15 @@ struct ProgressBar: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Spacer(minLength: 8)
+                if let badge = stageBadgeText {
+                    Text(badge)
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundColor(Theme.accentDark)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color.white))
+                        .overlay(Capsule().stroke(Theme.accentSoft, lineWidth: 1))
+                }
                 Text(pctText)
                     .font(.system(size: 11.5, weight: .bold))
                     .foregroundColor(Theme.accentDark)
@@ -228,10 +247,21 @@ struct BannerView: View {
                 Image(systemName: state.bannerIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(state.bannerIsError ? Theme.danger : Theme.good)
-                Text(text)
-                    .font(.system(size: 12.5))
-                    .foregroundColor(state.bannerIsError ? Theme.danger : Theme.good)
-                    .lineLimit(2)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(text)
+                        .font(.system(size: 12.5))
+                        .foregroundColor(state.bannerIsError ? Theme.danger : Theme.good)
+                        .lineLimit(2)
+                    if let note = state.bannerNote, !state.bannerIsError {
+                        Text(note)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(Theme.warnText)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.warnBG))
+                            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Theme.warnBorder, lineWidth: 1))
+                    }
+                }
                 Spacer(minLength: 6)
 
                 if !state.bannerIsError, state.lastResultURL != nil {
