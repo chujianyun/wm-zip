@@ -1,31 +1,43 @@
 import SwiftUI
 import AppKit
 
-// MARK: - 访达右键服务后台压缩任务模型
+// MARK: - 访达右键服务后台任务模型（支持压缩与解压）
 
-/// 单个访达右键「使用轻压压缩」任务的可观测状态。
+enum ServiceJobKind: Equatable {
+    case compress
+    case extract
+}
+
+/// 单个访达右键后台任务（压缩或批量解压）的可观测状态。
 final class ServiceJobItem: ObservableObject, Identifiable {
     enum State: Equatable {
         case running
         case finalizing
-        case completed(outputURL: URL, renamedDueToConflict: Bool)
+        case completed(outputURLs: [URL], renamedDueToConflict: Bool, detailText: String?)
         case cancelled
         case failed(String)
     }
 
     let id: UUID
+    let kind: ServiceJobKind
     let desiredArchiveName: String
     let destinationDisplayPath: String
     let cancelToken = CancellationToken()
 
     @Published var progress: Double = 0
-    @Published var statusText: String = "正在准备压缩任务…"
+    @Published var statusText: String
     @Published var state: State = .running
 
-    init(id: UUID = UUID(), desiredArchiveName: String, destinationDisplayPath: String) {
+    init(id: UUID = UUID(), kind: ServiceJobKind = .compress, desiredArchiveName: String, destinationDisplayPath: String) {
         self.id = id
+        self.kind = kind
         self.desiredArchiveName = desiredArchiveName
         self.destinationDisplayPath = destinationDisplayPath
+        self.statusText = kind == .compress ? "正在准备压缩任务…" : "正在准备解压任务…"
+    }
+
+    convenience init(id: UUID = UUID(), kind: ServiceJobKind, title: String, destinationDisplayPath: String) {
+        self.init(id: id, kind: kind, desiredArchiveName: title, destinationDisplayPath: destinationDisplayPath)
     }
 
     var isActive: Bool {
@@ -36,8 +48,11 @@ final class ServiceJobItem: ObservableObject, Identifiable {
     }
 
     var displayTitle: String {
-        if case .completed(let url, _) = state {
-            return url.lastPathComponent
+        if case .completed(let urls, _, _) = state, urls.count == 1, let first = urls.first {
+            return first.lastPathComponent
+        }
+        if kind == .extract {
+            return desiredArchiveName
         }
         return desiredArchiveName.lowercased().hasSuffix(".zip")
             ? desiredArchiveName
@@ -47,13 +62,19 @@ final class ServiceJobItem: ObservableObject, Identifiable {
     func cancel() {
         guard isActive else { return }
         cancelToken.cancel()
-        statusText = "正在取消并清理临时文件…"
+        if Thread.isMainThread {
+            statusText = "正在取消并清理临时文件…"
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                self?.statusText = "正在取消并清理临时文件…"
+            }
+        }
     }
 }
 
 // MARK: - 访达右键服务悬浮面板状态中心
 
-/// 管理所有通过访达右键服务触发的压缩任务与轻量非激活浮窗，不常驻菜单栏。
+/// 管理所有通过访达右键服务触发的压缩/解压任务与轻量非激活浮窗，不常驻菜单栏。
 final class ServiceJobStore: ObservableObject {
     static let shared = ServiceJobStore()
 
@@ -66,6 +87,17 @@ final class ServiceJobStore: ObservableObject {
     private let panelController = ServiceProgressPanelController()
 
     private init() {}
+
+    var panelHeaderTitle: String {
+        let kinds = Set(jobs.map(\.kind))
+        if kinds == [.extract] {
+            return "轻压 · 后台解压任务"
+        }
+        if kinds == [.compress] || kinds.isEmpty {
+            return "轻压 · 后台压缩任务"
+        }
+        return "轻压 · 后台任务"
+    }
 
     var activeCount: Int {
         jobs.filter(\.isActive).count
@@ -91,9 +123,11 @@ final class ServiceJobStore: ObservableObject {
         item.progress = min(max(progress, 0), 1)
         if progress >= 0.99 {
             item.state = .finalizing
-            item.statusText = statusText.isEmpty ? "正在写入归档索引并安全落盘…" : statusText
+            let fallback = item.kind == .compress ? "正在写入归档索引并安全落盘…" : "正在校验并安全落盘解压结果…"
+            item.statusText = statusText.isEmpty ? fallback : statusText
         } else {
-            item.statusText = statusText.isEmpty ? "正在压缩…" : statusText
+            let fallback = item.kind == .compress ? "正在压缩…" : "正在解压…"
+            item.statusText = statusText.isEmpty ? fallback : statusText
         }
     }
 
@@ -102,9 +136,29 @@ final class ServiceJobStore: ObservableObject {
         guard let item = jobs.first(where: { $0.id == id }) else { return }
         objectWillChange.send()
         item.progress = 1.0
-        item.state = .completed(outputURL: result.outputURL, renamedDueToConflict: result.renamedDueToConflict)
+        item.state = .completed(outputURLs: [result.outputURL], renamedDueToConflict: result.renamedDueToConflict, detailText: nil)
         item.statusText = "已安全落盘至 \(result.outputURL.displayPath)"
         scheduleAutoRemove(id: id, delay: 4.0)
+    }
+
+    @MainActor
+    func completeExtractJob(id: UUID, summary: BatchExtractSummary) {
+        guard let item = jobs.first(where: { $0.id == id }) else { return }
+        objectWillChange.send()
+        item.progress = 1.0
+        let urls = summary.succeeded.map(\.outputURL)
+        let anyRenamed = summary.succeeded.contains(where: \.renamedDueToConflict)
+        let failCount = summary.failed.count
+        let detail: String? = failCount > 0 ? "成功 \(summary.succeeded.count) 个，失败 \(failCount) 个" : nil
+        item.state = .completed(outputURLs: urls, renamedDueToConflict: anyRenamed, detailText: detail)
+        if summary.succeeded.count == 1, let single = summary.succeeded.first {
+            item.statusText = "已解压至 \(single.outputURL.displayPath)"
+        } else if failCount > 0 {
+            item.statusText = "已解压 \(summary.succeeded.count) 个，\(failCount) 个失败"
+        } else {
+            item.statusText = "已完成 \(summary.succeeded.count) 个压缩包解压"
+        }
+        scheduleAutoRemove(id: id, delay: failCount > 0 ? 6.0 : 4.0)
     }
 
     @MainActor
@@ -261,7 +315,7 @@ struct ServiceProgressHUDView: View {
                 }
                 .frame(width: 22, height: 22)
 
-                Text("轻压 · 后台压缩任务")
+                Text(store.panelHeaderTitle)
                     .font(.system(size: 12.5, weight: .bold))
                     .foregroundColor(Theme.textPrimary)
 
@@ -356,6 +410,9 @@ private struct ServiceJobCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
+                Image(systemName: job.kind == .compress ? "archivebox.fill" : "tray.and.arrow.down.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(Theme.accentDark)
                 Text(job.displayTitle)
                     .font(.system(size: 12.5, weight: .bold))
                     .foregroundColor(Theme.textPrimary)
@@ -424,7 +481,7 @@ private struct ServiceJobCard: View {
             HStack(spacing: 4) {
                 Image(systemName: "lock.shield.fill")
                     .font(.system(size: 10))
-                Text("暂存写入中 · 完成后自动现身")
+                Text(job.kind == .compress ? "暂存写入中 · 完成后自动现身" : "暂存解压中 · 完成后原子发布")
             }
             .font(.system(size: 10.5, weight: .medium))
             .foregroundColor(Theme.accentDark)
@@ -438,12 +495,20 @@ private struct ServiceJobCard: View {
             .font(.system(size: 10.5, weight: .semibold))
             .foregroundColor(Theme.accentDark)
 
-        case .completed(_, let renamed):
-            if renamed {
+        case .completed(_, let renamed, let detail):
+            if let detail {
+                HStack(spacing: 4) {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .font(.system(size: 10))
+                    Text(detail)
+                }
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundColor(Theme.warnText)
+            } else if renamed {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.triangle.branch")
                         .font(.system(size: 10))
-                    Text("重名已顺延，未覆盖原文件")
+                    Text(job.kind == .compress ? "重名已顺延，未覆盖原文件" : "重名目录已顺延，未混写")
                 }
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundColor(Theme.warnText)
@@ -492,9 +557,11 @@ private struct ServiceJobCard: View {
             .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Theme.controlBorder, lineWidth: 1))
             .buttonStyle(.plain)
 
-        case .completed(let outputURL, _):
+        case .completed(let outputURLs, _, _):
             Button("在访达中显示") {
-                NSWorkspace.shared.activateFileViewerSelecting([outputURL])
+                if !outputURLs.isEmpty {
+                    NSWorkspace.shared.activateFileViewerSelecting(outputURLs)
+                }
             }
             .font(.system(size: 11, weight: .semibold))
             .foregroundColor(Theme.accentDark)

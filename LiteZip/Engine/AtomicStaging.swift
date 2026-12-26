@@ -403,6 +403,49 @@ final class AtomicStagingSession {
         throw StagingError.exhaustedUniqueNames(cleanStem)
     }
 
+    /// 原子提交暂存目录（用于解压产出的文件夹或单文件）：目标重名自动顺延（如 `合同` → `合同 2`），绝不覆盖或混写。
+    func commitDirectory(stagedItemURL: URL, desiredName: String) throws -> CommitResult {
+        let cleanName = Self.sanitizeOutputName(desiredName)
+        let maxAttempts = 10_000
+        var isDirFlag: ObjCBool = false
+        let isDir = FileManager.default.fileExists(atPath: stagedItemURL.path, isDirectory: &isDirFlag) && isDirFlag.boolValue
+
+        for attempt in 1...maxAttempts {
+            let finalName: String
+            if attempt == 1 {
+                finalName = cleanName
+            } else if !isDir {
+                let ns = cleanName as NSString
+                let ext = ns.pathExtension
+                let stem = ns.deletingPathExtension
+                finalName = ext.isEmpty ? "\(cleanName) \(attempt)" : "\(stem) \(attempt).\(ext)"
+            } else {
+                finalName = "\(cleanName) \(attempt)"
+            }
+            let targetURL = canonicalDestDir.appendingPathComponent(finalName, isDirectory: isDir)
+            let outcome = try Self.atomicMoveExclusive(
+                from: stagedItemURL,
+                to: targetURL,
+                destinationDir: canonicalDestDir,
+                isDirectory: isDir
+            )
+            switch outcome {
+            case .moved:
+                committed = true
+                try? FileManager.default.removeItem(at: stagingDirURL)
+                registry.unregister(id: id.uuidString)
+                return CommitResult(
+                    finalURL: targetURL,
+                    desiredFileName: cleanName,
+                    renamedDueToConflict: targetURL.lastPathComponent != cleanName
+                )
+            case .alreadyExists:
+                continue
+            }
+        }
+        throw StagingError.exhaustedUniqueNames(cleanName)
+    }
+
     /// 取消或失败时即时清理整个隐藏暂存目录并摘除元数据登记。
     func abort() {
         guard !committed, !aborted else { return }
@@ -418,7 +461,7 @@ final class AtomicStagingSession {
         case alreadyExists
     }
 
-    private static func atomicMoveExclusive(from srcURL: URL, to dstURL: URL, destinationDir: URL) throws -> MoveOutcome {
+    private static func atomicMoveExclusive(from srcURL: URL, to dstURL: URL, destinationDir: URL, isDirectory: Bool = false) throws -> MoveOutcome {
         let fm = FileManager.default
         let srcFS = fm.fileSystemRepresentation(withPath: srcURL.path)
         let dstFS = fm.fileSystemRepresentation(withPath: dstURL.path)
@@ -432,8 +475,11 @@ final class AtomicStagingSession {
             return .alreadyExists
         }
 
-        // 2) 若卷不支持 RENAME_EXCL（部分 SMB / NFS / exFAT / FUSE），尝试硬链接 link + unlink
+        // 2) 若卷不支持 RENAME_EXCL（部分 SMB / NFS / exFAT / FUSE），普通文件尝试硬链接 link + unlink；目录直接降级 Cocoa 移动
         if firstErr == ENOTSUP || firstErr == EINVAL || firstErr == ENOSYS {
+            if isDirectory {
+                return try fallbackCocoaMove(from: srcURL, to: dstURL)
+            }
             if link(srcFS, dstFS) == 0 {
                 _ = unlink(srcFS)
                 return .moved
@@ -516,6 +562,35 @@ final class AtomicStagingSession {
             resolved.appendPathComponent(comp, isDirectory: true)
         }
         return resolved.standardizedFileURL
+    }
+
+    static func sanitizeOutputName(_ raw: String) -> String {
+        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanedScalars = s.unicodeScalars.map { scalar -> Character in
+            if scalar == "/" || scalar == "\\" || scalar == ":" || scalar.value < 0x20 {
+                return "-"
+            }
+            return Character(scalar)
+        }
+        s = String(cleanedScalars).trimmingCharacters(in: .whitespacesAndNewlines)
+        while s.hasPrefix(".") {
+            s.removeFirst()
+        }
+        if s.isEmpty {
+            s = "解压输出"
+        }
+        if s.utf8.count > 200 {
+            var trimmed = ""
+            var byteCount = 0
+            for ch in s {
+                let len = String(ch).utf8.count
+                if byteCount + len > 200 { break }
+                trimmed.append(ch)
+                byteCount += len
+            }
+            s = trimmed.isEmpty ? "解压输出" : trimmed
+        }
+        return s
     }
 
     static func sanitizeArchiveStem(_ raw: String) -> String {

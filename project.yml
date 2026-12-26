@@ -52,6 +52,66 @@ targets:
               - public.zip-archive
             CFBundleTypeExtensions:
               - zip
+          - CFBundleTypeName: RAR Archive
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.rarlab.rar-archive
+            CFBundleTypeExtensions:
+              - rar
+          - CFBundleTypeName: 7-Zip Archive
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - org.7-zip.7-zip-archive
+            CFBundleTypeExtensions:
+              - 7z
+          - CFBundleTypeName: TAR Archive
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.tar-archive
+              - org.gnu.gnu-zip-tar-archive
+              - public.tar-bzip2-archive
+              - org.tukaani.tar-xz-archive
+            CFBundleTypeExtensions:
+              - tar
+              - tgz
+              - tbz2
+              - txz
+          - CFBundleTypeName: Compressed Archive
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - org.gnu.gnu-zip-archive
+              - public.bzip2-archive
+              - org.tukaani.xz-archive
+            CFBundleTypeExtensions:
+              - gz
+              - bz2
+              - xz
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.rarlab.rar-archive
+            UTTypeDescription: RAR Archive
+            UTTypeConformsTo:
+              - public.archive
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - rar
+              public.mime-type:
+                - application/vnd.rar
+                - application/x-rar-compressed
+          - UTTypeIdentifier: org.7-zip.7-zip-archive
+            UTTypeDescription: 7-Zip Archive
+            UTTypeConformsTo:
+              - public.archive
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - 7z
+              public.mime-type:
+                - application/x-7z-compressed
         NSServices:
           - NSMenuItem:
               default: 使用轻压压缩
@@ -61,6 +121,27 @@ targets:
             NSSendTypes:
               - public.file-url
               - NSFilenamesPboardType
+          - NSMenuItem:
+              default: 使用轻压解压
+            NSMessage: extractWithLiteZip
+            NSPortName: LiteZip
+            NSRequiredContext: {}
+            NSSendTypes:
+              - public.file-url
+              - NSFilenamesPboardType
+            NSSendFileTypes:
+              - public.zip-archive
+              - com.pkware.zip-archive
+              - com.rarlab.rar-archive
+              - org.7-zip.7-zip-archive
+              - public.tar-archive
+              - org.gnu.gnu-zip-archive
+              - org.gnu.gnu-zip-tar-archive
+              - public.bzip2-archive
+              - public.tar-bzip2-archive
+              - org.tukaani.xz-archive
+              - org.tukaani.tar-xz-archive
+              - public.archive
     entitlements:
       path: LiteZip/Support/LiteZip.entitlements
       properties:

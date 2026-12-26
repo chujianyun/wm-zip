@@ -16,11 +16,12 @@ struct SettingsView: View {
                     saveSection
                     cleanSection
                     extractSection
+                    finderServiceSection
                 }
                 .padding(20)
             }
         }
-        .frame(width: 530, height: 520)
+        .frame(width: 530, height: 540)
         .background(Color.white)
     }
 
@@ -182,6 +183,74 @@ struct SettingsView: View {
             .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Theme.cardBorder, lineWidth: 1))
+        }
+    }
+
+    // MARK: 访达右键与系统快捷键
+
+    private var finderServiceSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionTitle("访达右键与系统快捷键")
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "command.square.fill")
+                        .font(.system(size: 14))
+                        .foregroundColor(Theme.accentDark)
+                        .padding(.top, 1)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("右键直接压缩 / 批量解压")
+                            .font(.system(size: 12.5, weight: .bold))
+                            .foregroundColor(Theme.textPrimary)
+                        Text("在访达中选中文件/文件夹可右键「使用轻压压缩」；选中单个或多个压缩包（ZIP / RAR / 7z / TAR.*）可右键「使用轻压解压」，支持后台一键批量解压且不常驻内存。")
+                            .font(.system(size: 11.5))
+                            .foregroundColor(Theme.textSecondary)
+                            .lineSpacing(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                Rectangle().fill(Theme.accentSoft).frame(height: 1)
+
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("自定义访达全局快捷键")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.accentDark)
+                        Text("前往「系统设置 → 键盘 → 键盘快捷键 → 服务 → 文件和文件夹」，可为「使用轻压解压」「使用轻压压缩」绑定专属快捷键。")
+                            .font(.system(size: 11))
+                            .foregroundColor(Color(red: 0.059, green: 0.463, blue: 0.431))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    Button("打开键盘设置…") {
+                        openKeyboardShortcutsSettings()
+                    }
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(Theme.accentDark)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.accentSoft, lineWidth: 1))
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.accentTint))
+            .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Theme.accentSoft, lineWidth: 1))
+        }
+    }
+
+    private func openKeyboardShortcutsSettings() {
+        let candidates = [
+            "x-apple.systempreferences:com.apple.Keyboard-Settings.extension",
+            "x-apple.systempreferences:com.apple.preference.keyboard?Shortcuts"
+        ]
+        for raw in candidates {
+            if let url = URL(string: raw), NSWorkspace.shared.open(url) {
+                return
+            }
         }
     }
 

@@ -271,4 +271,142 @@ final class EndToEndAcceptanceTests: XCTestCase {
             .filter { $0.lastPathComponent.hasPrefix(".wmzip-tmp-") }
         XCTAssertTrue(leftovers.isEmpty, "所有服务任务结束后不应有任何隐藏临时目录残留")
     }
+
+    /// E2E 3：访达右键批量解压悬浮进度窗（多包解压进度 + 取消无残留 + 完成态 + 标题区分）
+    func testE2E_FinderServiceBatchExtractHUDAndCancellation() throws {
+        let srcA = try makeLargeFolder(name: "华东单据包", fileCount: 3, megabytesPerFile: 4)
+        let srcB = try makeLargeFolder(name: "华南单据包", fileCount: 4, megabytesPerFile: 6)
+        let archivesDir = e2eDir.appendingPathComponent("Archives", isDirectory: true)
+        try FileManager.default.createDirectory(at: archivesDir, withIntermediateDirectories: true)
+
+        let zipA = try ZipEngine.shared.compress(
+            items: [CompressItem(id: UUID(), url: srcA, isDirectory: true, byteSize: nil, isJunk: false)],
+            to: archivesDir,
+            archiveName: "华东单据包",
+            encodingOption: .auto,
+            excludeJunk: true,
+            level: .standard,
+            progress: { _, _ in },
+            isCancelled: { false }
+        )
+        let zipB = try ZipEngine.shared.compress(
+            items: [CompressItem(id: UUID(), url: srcB, isDirectory: true, byteSize: nil, isJunk: false)],
+            to: archivesDir,
+            archiveName: "华南单据包",
+            encodingOption: .auto,
+            excludeJunk: true,
+            level: .standard,
+            progress: { _, _ in },
+            isCancelled: { false }
+        )
+
+        let hudWindow = NSPanel(
+            contentRect: NSRect(x: 900, y: 500, width: 376, height: 286),
+            styleMask: [.nonactivatingPanel, .borderless, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        hudWindow.appearance = NSAppearance(named: .aqua)
+        hudWindow.isOpaque = false
+        hudWindow.backgroundColor = .clear
+        hudWindow.contentView = NSHostingView(rootView: ServiceProgressHUDView(store: ServiceJobStore.shared))
+        hudWindow.orderFront(nil)
+        defer { hudWindow.orderOut(nil) }
+
+        let jobExtractOK = ServiceJobItem(
+            kind: .extract,
+            title: "华东单据包.zip",
+            destinationDisplayPath: archivesDir.displayPath
+        )
+        let jobExtractCancel = ServiceJobItem(
+            kind: .extract,
+            title: "华南单据包.zip",
+            destinationDisplayPath: archivesDir.displayPath
+        )
+        ServiceJobStore.shared.addJob(jobExtractOK)
+        ServiceJobStore.shared.addJob(jobExtractCancel)
+
+        XCTAssertEqual(ServiceJobStore.shared.panelHeaderTitle, "轻压 · 后台解压任务")
+
+        let expOK = expectation(description: "extract OK finishes")
+        let expCancel = expectation(description: "extract cancel finishes")
+
+        let appOK = AppState()
+        appOK.startServiceExtract(
+            urls: [zipA],
+            progress: { p, name in
+                Task { @MainActor in
+                    ServiceJobStore.shared.updateProgress(id: jobExtractOK.id, progress: p, statusText: name)
+                }
+            },
+            isCancelled: { jobExtractOK.cancelToken.isCancelled }
+        ) { summary in
+            Task { @MainActor in
+                if summary.succeeded.count == 1 && summary.failed.isEmpty {
+                    ServiceJobStore.shared.completeExtractJob(id: jobExtractOK.id, summary: summary)
+                } else {
+                    XCTFail("jobExtractOK 应成功：\(summary.failed)")
+                }
+                expOK.fulfill()
+            }
+        }
+
+        let appCancel = AppState()
+        let cancelLock = NSLock()
+        var triggeredCancel = false
+        appCancel.startServiceExtract(
+            urls: [zipB],
+            progress: { p, name in
+                cancelLock.lock()
+                let shouldCancelNow = !triggeredCancel && p >= 0.1
+                if shouldCancelNow {
+                    triggeredCancel = true
+                    jobExtractCancel.cancelToken.cancel()
+                }
+                cancelLock.unlock()
+                Task { @MainActor in
+                    if shouldCancelNow {
+                        jobExtractCancel.cancel()
+                    } else {
+                        ServiceJobStore.shared.updateProgress(id: jobExtractCancel.id, progress: p, statusText: name)
+                    }
+                }
+            },
+            isCancelled: { jobExtractCancel.cancelToken.isCancelled }
+        ) { summary in
+            Task { @MainActor in
+                if summary.wasCancelled {
+                    ServiceJobStore.shared.markCancelled(id: jobExtractCancel.id)
+                } else {
+                    XCTFail("jobExtractCancel 应被取消")
+                }
+                expCancel.fulfill()
+            }
+        }
+
+        wait(for: [expOK, expCancel], timeout: 25)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.15))
+
+        saveScreenshotIfRequested(window: hudWindow, filename: "06-service-hud-extract-completed-and-cancelled.png")
+
+        // 同时截取包含「访达右键与系统快捷键」引导的设置页画面（如开启截图目录）
+        let settingsState = AppState()
+        let settingsWindow = NSWindow(
+            contentRect: NSRect(x: 200, y: 200, width: 530, height: 540),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        settingsWindow.appearance = NSAppearance(named: .aqua)
+        settingsWindow.contentView = NSHostingView(rootView: SettingsView().environmentObject(settingsState))
+        settingsWindow.orderFront(nil)
+        saveScreenshotIfRequested(window: settingsWindow, filename: "07-settings-finder-shortcuts.png")
+        settingsWindow.orderOut(nil)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: archivesDir.appendingPathComponent("华东单据包/交付素材_1.dat").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: archivesDir.appendingPathComponent("华南单据包").path), "取消的解压任务不应留下半成品目录")
+        let leftovers = try FileManager.default.contentsOfDirectory(at: archivesDir, includingPropertiesForKeys: nil, options: [])
+            .filter { $0.lastPathComponent.hasPrefix(".wmzip-tmp-") }
+        XCTAssertTrue(leftovers.isEmpty, "解压服务结束后不应残留 .wmzip-tmp-* 目录")
+    }
 }

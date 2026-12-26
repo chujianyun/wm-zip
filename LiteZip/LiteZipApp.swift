@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// 接管双击 .zip、右键「打开方式 → 轻压」、拖到 Dock 图标以及访达「服务 → 使用轻压压缩」。
+/// 接管双击归档、右键「打开方式 → 轻压」、拖到 Dock 图标以及访达「服务 → 使用轻压压缩 / 使用轻压解压」。
 final class LiteZipAppDelegate: NSObject, NSApplicationDelegate {
     weak var state: AppState? {
         didSet { flushPendingURLs() }
@@ -73,6 +73,100 @@ final class LiteZipAppDelegate: NSObject, NSApplicationDelegate {
         }
 
         launchServiceCompress(urls: urls)
+    }
+
+    @objc(extractWithLiteZip:userData:error:)
+    func extractWithLiteZip(_ pasteboard: NSPasteboard,
+                            userData: String?,
+                            error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        let urls = Self.extractFileURLs(from: pasteboard)
+        let archives = urls.filter { ArchiveFormatSupport.isSupportedArchiveURL($0) }
+        guard !archives.isEmpty else {
+            error.pointee = "没有收到受支持的压缩包（支持 .zip / .rar / .7z / .tar.* / .gz / .bz2 / .xz）。"
+            return
+        }
+
+        launchServiceExtract(urls: archives)
+    }
+
+    /// 启动访达右键后台批量解压任务并展示轻量级非激活悬浮进度窗。
+    func launchServiceExtract(urls: [URL]) {
+        let jobID = UUID()
+        let job = AppState()
+        let title = urls.count == 1
+            ? urls[0].lastPathComponent
+            : "批量解压 \(urls.count) 个压缩包"
+        let destDisplay = urls.first?.deletingLastPathComponent().displayPath ?? ""
+
+        let hudItem = ServiceJobItem(
+            id: jobID,
+            kind: .extract,
+            title: title,
+            destinationDisplayPath: destDisplay
+        )
+        activeServiceJobs[jobID] = job
+
+        Task { @MainActor in
+            ServiceJobStore.shared.addJob(hudItem)
+        }
+
+        let progressLock = NSLock()
+        var lastEmit = Date.distantPast
+        let token = hudItem.cancelToken
+
+        job.startServiceExtract(
+            urls: urls,
+            progress: { p, name in
+                progressLock.lock()
+                let now = Date()
+                let shouldEmit = p >= 0.99 || now.timeIntervalSince(lastEmit) >= 0.04
+                if shouldEmit { lastEmit = now }
+                progressLock.unlock()
+                guard shouldEmit else { return }
+
+                Task { @MainActor in
+                    ServiceJobStore.shared.updateProgress(id: jobID, progress: p, statusText: name)
+                }
+            },
+            isCancelled: { token.isCancelled }
+        ) { [weak self] summary in
+            self?.activeServiceJobs.removeValue(forKey: jobID)
+
+            if summary.wasCancelled {
+                Task { @MainActor in
+                    ServiceJobStore.shared.markCancelled(id: jobID)
+                }
+            } else if summary.succeeded.isEmpty {
+                let reason = summary.failed.map { "\($0.archiveURL.lastPathComponent)：\($0.errorDescription)" }.joined(separator: "\n")
+                let message = reason.isEmpty ? "没有可解压的有效内容。" : reason
+                Task { @MainActor in
+                    ServiceJobStore.shared.markFailed(id: jobID, message: message)
+                }
+                NSApp.activate(ignoringOtherApps: true)
+                let alert = NSAlert()
+                alert.messageText = "使用轻压解压失败"
+                alert.informativeText = message
+                alert.runModal()
+            } else {
+                Task { @MainActor in
+                    ServiceJobStore.shared.completeExtractJob(id: jobID, summary: summary)
+                }
+                // 多包解压时一次性高亮选中全部产出目录，避免弹出多个重叠访达窗口
+                let outputURLs = summary.succeeded.map(\.outputURL)
+                if !outputURLs.isEmpty {
+                    NSWorkspace.shared.activateFileViewerSelecting(outputURLs)
+                }
+                if !summary.failed.isEmpty {
+                    let detail = summary.failed.map { "• \($0.archiveURL.lastPathComponent)：\($0.errorDescription)" }.joined(separator: "\n")
+                    NSApp.activate(ignoringOtherApps: true)
+                    let alert = NSAlert()
+                    alert.messageText = "部分压缩包解压失败（已成功 \(summary.succeeded.count) 个）"
+                    alert.informativeText = detail
+                    alert.runModal()
+                }
+            }
+            self?.terminateIfIdleBackgroundService()
+        }
     }
 
     /// 启动访达右键后台压缩任务并展示轻量级非激活悬浮进度窗。
@@ -239,7 +333,7 @@ struct LiteZipApp: App {
                     state.startPrimaryAction()
                 }
                 .keyboardShortcut(.return, modifiers: [.command])
-                .disabled(state.isProcessing || (state.mode == .compress ? state.outputPlan == nil : state.extractArchiveURL == nil))
+                .disabled(state.isProcessing || (state.mode == .compress ? state.outputPlan == nil : (state.extractArchiveURL == nil && state.extractQueueURLs.isEmpty)))
 
                 Button("清空列表") {
                     guard !isEditingTextField, !state.isProcessing else { return }

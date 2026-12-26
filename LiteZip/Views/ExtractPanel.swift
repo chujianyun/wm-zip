@@ -7,13 +7,13 @@ struct ExtractPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if state.extractArchiveURL == nil {
+            if state.extractArchiveURL == nil && state.extractQueueURLs.isEmpty {
                 DropZone(
                     icon: "square.and.arrow.down",
-                    titlePrefix: "拖拽 .zip 压缩包到此处，或 ",
+                    titlePrefix: "拖拽压缩包到此处，或 ",
                     titleHighlight: "点击选择",
-                    subtitle: "自动识别文件名编码 · 一键修复来自 Windows / 各地区的乱码文件名 · 智能防套娃建目录",
-                    formats: ["ZIP", "自动识别编码", "乱码对照修复", "支持右键打开方式"],
+                    subtitle: "支持 ZIP / RAR / 7z / TAR.* · 自动修复乱码文件名 · 支持多包批量解压与智能防套娃",
+                    formats: ["ZIP", "RAR", "7z", "TAR.*", "右键批量解压"],
                     shortcuts: [
                         ("⌘O", "选择压缩包"),
                         ("⌘V", "粘贴访达文件"),
@@ -22,6 +22,8 @@ struct ExtractPanel: View {
                     onTap: { state.pickFiles() },
                     onDropURLs: { state.handleDroppedURLs($0) }
                 )
+            } else if state.extractQueueURLs.count > 1 {
+                BatchExtractQueueCard()
             } else if state.isLoadingPreview {
                 ExtractLoadingCard(archiveName: state.extractArchiveURL?.lastPathComponent ?? "压缩包")
             } else {
@@ -119,7 +121,7 @@ struct DetectionBanner: View {
                     }
                 }
                 .buttonStyle(SubtleButtonStyle())
-                .help("选择其他 .zip 压缩包（也可直接拖入窗口任意位置替换）")
+                .help("选择其他压缩包（支持多选批量解压，也可直接拖入窗口替换）")
 
                 Button {
                     state.resetExtract()
@@ -253,7 +255,7 @@ struct EntryList: View {
                     .foregroundColor(Theme.textSecondary)
                     .lineLimit(1).truncationMode(.tail)
                 Spacer()
-                Text("拖入新 .zip 可直接替换")
+                Text("拖入新压缩包可直接替换")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.textTertiary)
             }
@@ -394,6 +396,129 @@ struct ExtractOutputBar: View {
                                          startPoint: .leading, endPoint: .trailing))
             )
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.accentSoft, lineWidth: 1))
+        }
+    }
+}
+
+// MARK: - 多包批量解压队列视图
+
+struct BatchExtractQueueCard: View {
+    @EnvironmentObject var state: AppState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white)
+                    Image(systemName: "square.stack.3d.up.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Theme.accentDark)
+                }
+                .frame(width: 32, height: 32)
+                .shadow(color: Theme.accent.opacity(0.18), radius: 3, y: 1)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("已准备批量解压 \(state.extractQueueURLs.count) 个压缩包")
+                        .font(.system(size: 13.5, weight: .bold))
+                        .foregroundColor(Theme.textPrimary)
+                    Text("按各自所在目录智能防套娃解压，同名文件夹自动顺延防混写")
+                        .font(.system(size: 11.5))
+                        .foregroundColor(Theme.textSecondary)
+                }
+
+                Spacer(minLength: 8)
+
+                Button("更改目标目录…") {
+                    state.chooseCustomExtractDir()
+                }
+                .buttonStyle(SubtleButtonStyle())
+
+                if state.customExtractBaseDir != nil {
+                    Button("恢复源目录") {
+                        state.resetCustomExtractDir()
+                    }
+                    .buttonStyle(SubtleButtonStyle())
+                }
+
+                Button("清空") {
+                    state.resetExtract()
+                }
+                .buttonStyle(SubtleButtonStyle())
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(LinearGradient(colors: [Theme.accentTint, Color(red: 0.925, green: 0.996, blue: 1.0)],
+                                         startPoint: .leading, endPoint: .trailing))
+            )
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.accentSoft, lineWidth: 1))
+
+            if let customDir = state.customExtractBaseDir {
+                HStack(spacing: 6) {
+                    Image(systemName: "mappin.and.ellipse")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(Theme.accentDark)
+                    Text("统一解压到：\(customDir.displayPath)/")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Theme.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.accentTint))
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(Theme.accentSoft, lineWidth: 1))
+            }
+
+            VStack(spacing: 0) {
+                ForEach(Array(state.extractQueueURLs.enumerated()), id: \.element) { idx, url in
+                    HStack(spacing: 11) {
+                        FileGlyph(name: url.lastPathComponent, isDirectory: false)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(url.lastPathComponent)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Theme.textPrimary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Text(url.deletingLastPathComponent().displayPath)
+                                .font(.system(size: 11))
+                                .foregroundColor(Theme.textTertiary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        Spacer(minLength: 8)
+                        let bytes = Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+                        Text(byteText(bytes))
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.textSecondary)
+                            .monospacedDigit()
+                        Button {
+                            state.removeExtractArchive(url)
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundColor(Theme.textTertiary)
+                                .frame(width: 24, height: 24)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(state.isProcessing)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+
+                    if idx < state.extractQueueURLs.count - 1 {
+                        Rectangle().fill(Color(red: 0.953, green: 0.965, blue: 0.976))
+                            .frame(height: 1)
+                            .padding(.leading, 57)
+                    }
+                }
+            }
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.cardBorder, lineWidth: 1))
         }
     }
 }

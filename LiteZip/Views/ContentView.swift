@@ -12,7 +12,7 @@ struct ContentView: View {
         if state.mode == .compress {
             return state.compressItems.isEmpty
         }
-        return state.extractArchiveURL == nil
+        return state.extractArchiveURL == nil && state.extractQueueURLs.isEmpty
     }
 
     var body: some View {
@@ -367,7 +367,7 @@ struct FooterBar: View {
                     Image(systemName: state.mode == .compress ? "archivebox.fill" : "tray.and.arrow.down.fill")
                         .font(.system(size: 14.5, weight: .semibold))
                 }
-                Text(isProcessing ? "处理中…" : (state.mode == .compress ? "开始压缩" : "开始解压"))
+                Text(isProcessing ? "处理中…" : (state.mode == .compress ? "开始压缩" : (state.extractQueueURLs.count > 1 ? "批量解压" : "开始解压")))
                     .font(.system(size: 14, weight: .bold))
                 if enabled && !isProcessing {
                     Text("⌘↩")
@@ -398,12 +398,18 @@ struct FooterBar: View {
         if state.mode == .compress {
             return state.outputPlan != nil
         }
+        if state.extractQueueURLs.count > 1 {
+            return true
+        }
         return state.extractArchiveURL != nil && !state.isLoadingPreview && state.extractPlan != nil
     }
 
     private var summaryLine1: String {
         if state.mode == .compress {
             return state.effectiveItems.isEmpty ? "尚未选择文件" : state.compressSummary
+        }
+        if state.extractQueueURLs.count > 1 {
+            return "共 \(state.extractQueueURLs.count) 个压缩包待批量解压"
         }
         guard let url = state.extractArchiveURL else { return "尚未选择压缩包" }
         return "压缩包：\(url.lastPathComponent)"
@@ -420,7 +426,11 @@ struct FooterBar: View {
             }
             return "输出 \(state.effectiveArchiveStem).zip · \(whereText) · 编码 \(state.settings.defaultEncoding.shortName)"
         }
-        guard state.extractArchiveURL != nil else { return "拖入 .zip 压缩包、右键「打开方式」或按 ⌘O 选择" }
+        if state.extractQueueURLs.count > 1 {
+            let destText = state.customExtractBaseDir.map { "统一解压到 \($0.displayPath)" } ?? "各自解压到源文件夹旁（智能防套娃）"
+            return "\(destText) · 自动识别编码"
+        }
+        guard state.extractArchiveURL != nil else { return "拖入 ZIP / RAR / 7z / TAR.* 压缩包、右键服务或按 ⌘O 选择" }
         if state.isLoadingPreview { return "正在解析压缩包内容与文件名编码…" }
         let stats = state.extractStats
         let size = ByteCountFormatter.string(fromByteCount: Int64(stats.totalBytes), countStyle: .file)

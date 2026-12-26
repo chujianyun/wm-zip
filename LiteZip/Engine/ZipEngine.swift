@@ -15,11 +15,14 @@ final class ZipEngine {
         case empty
         case pathTraversal(String)
         case diskFull
+        case zipBomb(String)
+        case encryptedArchive
+        case unsupportedFeature(String)
 
         var errorDescription: String? {
             switch self {
             case .cancelled:
-                return "已取消压缩，临时文件已清理，目标目录无残留"
+                return "已取消操作，临时文件已清理，目标目录无残留"
             case .unreadable:
                 return "无法读取该压缩包（可能已损坏、带密码加密或格式不支持）"
             case .empty:
@@ -28,6 +31,12 @@ final class ZipEngine {
                 return "检测到不安全的路径穿越条目，已中止解压：\(p)"
             case .diskFull:
                 return "目标磁盘空间不足，已自动清理临时文件"
+            case .zipBomb(let detail):
+                return "检测到异常膨胀的压缩包，已中止解压：\(detail)"
+            case .encryptedArchive:
+                return "该压缩包已设置密码加密，暂不支持解压加密压缩包"
+            case .unsupportedFeature(let detail):
+                return "该压缩包包含暂不支持的压缩特性：\(detail)"
             }
         }
     }
@@ -242,32 +251,38 @@ final class ZipEngine {
         return false
     }
 
-    // MARK: - 编码自动检测
-
-    /// 打开压缩包（只读）。失败返回 nil。
-    private func openArchive(_ url: URL) -> Archive? {
-        try? Archive(url: url, accessMode: .read, pathEncoding: nil)
-    }
+    // MARK: - 编码自动检测（兼容 ZIP 与 libarchive 多格式归档）
 
     func detectEncoding(_ url: URL) -> DetectionResult {
-        guard let archive = openArchive(url) else { return DetectionResult(option: .utf8, label: "UTF-8", confidence: "无法识别") }
-        let entries = Array(archive)
+        guard let reader = try? ArchiveReaderFactory.makeReader(for: url),
+              let entries = try? reader.listEntries(limits: .default) else {
+            return DetectionResult(option: .utf8, label: "UTF-8", confidence: "无法识别")
+        }
+        return detectEncoding(for: entries)
+    }
+
+    func detectEncoding(for entries: [RawArchiveEntry]) -> DetectionResult {
         guard !entries.isEmpty else { return DetectionResult(option: .utf8, label: "UTF-8", confidence: "空包") }
 
-        // 是否含非 ASCII 名字；以及 UTF-8 是否可无损解码
         var utf8OK = true
         var hasNonASCII = false
         for e in entries {
-            let u = e.path(using: .utf8)
-            let fallback = e.path            // 默认（无标志位时按 CP437）
-            if u.isEmpty && !fallback.isEmpty { utf8OK = false }
-            if !u.isEmpty, u.unicodeScalars.contains(where: { $0.value > 0x7F }) { hasNonASCII = true }
-            if fallback.unicodeScalars.contains(where: { $0.value > 0x7F }) { hasNonASCII = true }
+            if e.isUTF8Native, let u = e.utf8Path {
+                if u.unicodeScalars.contains(where: { $0.value > 0x7F }) { hasNonASCII = true }
+                continue
+            }
+            if !e.rawPathBytes.isEmpty {
+                if let u = String(data: e.rawPathBytes, encoding: .utf8) {
+                    if u.unicodeScalars.contains(where: { $0.value > 0x7F }) { hasNonASCII = true }
+                } else {
+                    utf8OK = false
+                    hasNonASCII = true
+                }
+            }
         }
         if !hasNonASCII { return DetectionResult(option: .utf8, label: "ASCII / UTF-8", confidence: "自动识别") }
         if utf8OK { return DetectionResult(option: .utf8, label: "UTF-8", confidence: "自动识别") }
 
-        // 传统编码打分
         let candidates: [(String.Encoding, EncodingOption, String)] = [
             (.liteZipGB18030, .windows, "GBK（简体中文）"),
             (.liteZipBig5, .big5, "Big5（繁体中文）"),
@@ -277,17 +292,20 @@ final class ZipEngine {
         var best = candidates[0]
         var bestScore = Int.min
         for c in candidates {
-            let s = score(entries, encoding: c.0)
+            let s = scoreRaw(entries, encoding: c.0)
             if s > bestScore { bestScore = s; best = c }
         }
         return DetectionResult(option: best.1, label: best.2, confidence: "自动识别")
     }
 
-    private func score(_ entries: [Entry], encoding: String.Encoding) -> Int {
+    private func scoreRaw(_ entries: [RawArchiveEntry], encoding: String.Encoding) -> Int {
         var s = 0
         for e in entries {
-            let p = e.path(using: encoding)
-            if p.isEmpty { s -= 1000; continue }
+            if e.isUTF8Native { continue }
+            guard let p = String(data: e.rawPathBytes, encoding: encoding), !p.isEmpty else {
+                s -= 1000
+                continue
+            }
             for sc in p.unicodeScalars {
                 if UnicodeProbe.isCJK(sc) { s += 4 }
                 else if UnicodeProbe.isMojibake(sc) { s -= 6 }
@@ -308,27 +326,27 @@ final class ZipEngine {
         return (det.option.stringEncoding ?? .utf8, det)
     }
 
-    // MARK: - 解压预览与智能防套娃规划
-
-    /// 逐条解码文件名。带 UTF-8 标志位的条目优先按 UTF-8 解码，
-    /// 其余按检测出的传统编码解码——这样同一压缩包内混合编码（如 GBK + 少数回退 UTF-8 的条目）也不会出现乱码或丢条目。
-    private func decodedPath(_ e: Entry, using enc: String.Encoding) -> String {
-        let utf8 = e.path(using: .utf8)
-        if !utf8.isEmpty, e.path == utf8 { return utf8 }   // 置了 UTF-8 标志位，或纯 ASCII
-        let legacy = e.path(using: enc)
-        if !legacy.isEmpty { return legacy }
-        return utf8.isEmpty ? e.path : utf8
+    private func resolveEncoding(for entries: [RawArchiveEntry], option: EncodingOption) -> (String.Encoding, DetectionResult) {
+        if option != .auto {
+            let det = DetectionResult(option: option, label: option.displayName, confidence: "手动指定")
+            return (option.stringEncoding ?? .utf8, det)
+        }
+        let det = detectEncoding(for: entries)
+        return (det.option.stringEncoding ?? .utf8, det)
     }
 
+    // MARK: - 解压预览与智能防套娃规划
+
     func preview(_ url: URL, encodingOption: EncodingOption) throws -> (entries: [ExtractEntry], detection: DetectionResult) {
-        guard let archive = openArchive(url) else { throw EngineError.unreadable }
-        let (enc, det) = resolveEncoding(url, option: encodingOption)
+        let reader = try ArchiveReaderFactory.makeReader(for: url)
+        let rawEntries = try reader.listEntries(limits: .default)
+        let (enc, det) = resolveEncoding(for: rawEntries, option: encodingOption)
         var list: [ExtractEntry] = []
-        for e in archive {
-            let fixed = decodedPath(e, using: enc)
+        for e in rawEntries {
+            let fixed = e.decodedPath(using: enc)
             if fixed.isEmpty { continue }
-            let garbled = e.path(using: .isoLatin1)   // 经典乱码样式，用于"修复前"对照
-            let isDir = e.type == .directory
+            let garbled = e.garbledDisplayPath
+            let isDir = e.kind == .directory
             list.append(ExtractEntry(garbledPath: garbled,
                                      fixedPath: fixed,
                                      isDirectory: isDir,
@@ -370,7 +388,7 @@ final class ZipEngine {
                                        customBaseDir: URL?) -> ExtractPlan {
         let baseDir = customBaseDir ?? archiveURL.deletingLastPathComponent()
         let isCustom = (customBaseDir != nil)
-        let stem = archiveURL.deletingPathExtension().lastPathComponent
+        let stem = ArchiveFormatSupport.archiveStem(for: archiveURL)
         let subfolder = baseDir.appendingPathComponent(stem.isEmpty ? "解压输出" : stem, isDirectory: true)
 
         if smartNoNesting {
@@ -432,7 +450,7 @@ final class ZipEngine {
         return candidate
     }
 
-    // MARK: - 解压
+    // MARK: - 解压（多格式、原子暂存、目录级顺延、安全防护与批量调度）
 
     func extract(_ url: URL,
                  to destDir: URL,
@@ -441,52 +459,232 @@ final class ZipEngine {
                  conflict: ConflictPolicy,
                  progress: @escaping (Double, String) -> Void,
                  isCancelled: @escaping () -> Bool) throws -> URL {
-        guard let archive = openArchive(url) else { throw EngineError.unreadable }
-        let (enc, _) = resolveEncoding(url, option: encodingOption)
-        let fm = FileManager.default
-        try fm.createDirectory(at: destDir, withIntermediateDirectories: true)
-
-        let all = Array(archive)
-        let targets = all.filter { e in
-            let p = decodedPath(e, using: enc)
-            if p.isEmpty { return false }
-            if excludeJunk && Self.isJunkPath(p) { return false }
-            return true
-        }
-        let totalBytes = targets.reduce(UInt64(0)) { $0 + $1.uncompressedSize }
-        var done: UInt64 = 0
-
-        for e in targets {
-            if isCancelled() { throw EngineError.cancelled }
-            let rel = decodedPath(e, using: enc)
-            var dest = try Self.validatedDestination(for: rel, under: destDir)
-            progress(totalBytes > 0 ? min(0.99, Double(done) / Double(totalBytes)) : 0.0, rel)
-
-            if e.type == .directory {
-                try fm.createDirectory(at: dest, withIntermediateDirectories: true)
-                done += e.uncompressedSize
-                progress(totalBytes > 0 ? min(0.99, Double(done) / Double(totalBytes)) : 0.99, rel)
-                continue
-            }
-            try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if fm.fileExists(atPath: dest.path) {
-                switch conflict {
-                case .skip:
-                    done += e.uncompressedSize
-                    progress(totalBytes > 0 ? min(0.99, Double(done) / Double(totalBytes)) : 0.99, rel)
-                    continue
-                case .overwrite:
-                    try fm.removeItem(at: dest)
-                case .rename:
-                    dest = Self.uniqueURL(for: dest)
-                }
-            }
-            _ = try archive.extract(e, to: dest)
-            done += e.uncompressedSize
-            progress(totalBytes > 0 ? min(0.99, Double(done) / Double(totalBytes)) : 0.99, rel)
-        }
+        let reader = try ArchiveReaderFactory.makeReader(for: url)
+        let rawEntries = try reader.listEntries(limits: .default)
+        try ArchiveSecurityGuard.preflightCheck(entries: rawEntries, archiveURL: url, destinationDir: destDir, limits: .default)
+        let (enc, _) = resolveEncoding(for: rawEntries, option: encodingOption)
+        _ = try reader.extractEntries(
+            into: destDir,
+            encoding: enc,
+            excludeJunk: excludeJunk,
+            conflict: conflict,
+            limits: .default,
+            progress: progress,
+            isCancelled: isCancelled
+        )
         progress(1.0, url.lastPathComponent)
         return destDir
+    }
+
+    /// 原子解压单个归档（支持 zip / rar / 7z / tar.* / gz / bz2 / xz）：
+    /// 1. 在目标目录同层级 `.wmzip-tmp-<UUID>/content/` 内完成流式解压与安全校验；
+    /// 2. 遵循智能防套娃规则（单顶层目录直出，散文件按归档基名建目录）；
+    /// 3. 目录级重名自动顺延（如 `合同` → `合同 2`），防止 `合同.zip` 与 `合同.rar` 混写；
+    /// 4. 任何取消或失败即时清理 `.wmzip-tmp-*`，目标目录零残留。
+    func extractAtomic(_ url: URL,
+                       customBaseDir: URL? = nil,
+                       encodingOption: EncodingOption,
+                       excludeJunk: Bool,
+                       smartNoNesting: Bool,
+                       conflict: ConflictPolicy,
+                       limits: ExtractSecurityLimits = .default,
+                       progress: @escaping (Double, String) -> Void,
+                       isCancelled: @escaping () -> Bool) throws -> ExtractResult {
+        if isCancelled() { throw EngineError.cancelled }
+
+        let reader = try ArchiveReaderFactory.makeReader(for: url)
+        let rawEntries = try reader.listEntries(limits: limits)
+        let baseDir = customBaseDir ?? url.deletingLastPathComponent()
+        try ArchiveSecurityGuard.preflightCheck(entries: rawEntries, archiveURL: url, destinationDir: baseDir, limits: limits)
+
+        let (enc, _) = resolveEncoding(for: rawEntries, option: encodingOption)
+        var previewEntries: [ExtractEntry] = []
+        var fixedGarbledCount = 0
+        for e in rawEntries {
+            let fixed = e.decodedPath(using: enc)
+            if fixed.isEmpty { continue }
+            let garbled = e.garbledDisplayPath
+            let isJunk = Self.isJunkPath(fixed)
+            if !isJunk || !excludeJunk {
+                if garbled != fixed { fixedGarbledCount += 1 }
+            }
+            previewEntries.append(ExtractEntry(
+                garbledPath: garbled,
+                fixedPath: fixed,
+                isDirectory: e.kind == .directory,
+                byteSize: e.uncompressedSize,
+                isJunk: isJunk
+            ))
+        }
+
+        let plan = Self.planExtractDestination(
+            archiveURL: url,
+            entries: previewEntries,
+            ignoreJunk: excludeJunk,
+            smartNoNesting: smartNoNesting,
+            customBaseDir: customBaseDir
+        )
+
+        let session = try AtomicStagingSession(destinationDirectory: baseDir)
+        let stagingContentRoot = session.stagingDirURL.appendingPathComponent("content", isDirectory: true)
+
+        do {
+            try FileManager.default.createDirectory(at: stagingContentRoot, withIntermediateDirectories: true)
+            let extractedCount = try reader.extractEntries(
+                into: stagingContentRoot,
+                encoding: enc,
+                excludeJunk: excludeJunk,
+                conflict: conflict,
+                limits: limits,
+                progress: progress,
+                isCancelled: isCancelled
+            )
+
+            if isCancelled() { throw EngineError.cancelled }
+
+            // 若为单文件压缩流（如 foo.txt.gz 解出单个 foo.txt）且启用了 smartNoNesting，检查暂存目录内实际内容
+            let fm = FileManager.default
+            let stagedTopItems = (try? fm.contentsOfDirectory(at: stagingContentRoot, includingPropertiesForKeys: [.isDirectoryKey], options: [])) ?? []
+            guard !stagedTopItems.isEmpty else {
+                throw EngineError.empty
+            }
+
+            let commitSource: URL
+            let desiredName: String
+
+            if !plan.willCreateSubfolder,
+               let singleRoot = plan.singleRootName,
+               fm.fileExists(atPath: stagingContentRoot.appendingPathComponent(singleRoot).path) {
+                commitSource = stagingContentRoot.appendingPathComponent(singleRoot)
+                desiredName = singleRoot
+            } else if ArchiveFormatSupport.isSingleCompressedStreamURL(url),
+                      stagedTopItems.count == 1 {
+                commitSource = stagedTopItems[0]
+                desiredName = stagedTopItems[0].lastPathComponent
+            } else {
+                commitSource = stagingContentRoot
+                let stem = ArchiveFormatSupport.archiveStem(for: url)
+                desiredName = stem.isEmpty ? "解压输出" : stem
+            }
+
+            // 当用户显式选择覆盖/跳过且目标目录已存在时，按文件级合并；默认 .rename 走目录级原子顺延绝不混写
+            let desiredTargetURL = session.canonicalDestDir.appendingPathComponent(AtomicStagingSession.sanitizeOutputName(desiredName))
+            if conflict != .rename, fm.fileExists(atPath: desiredTargetURL.path) {
+                try Self.mergeStagedOutput(from: commitSource, to: desiredTargetURL, conflict: conflict)
+                session.abort()
+                progress(1.0, desiredTargetURL.lastPathComponent)
+                return ExtractResult(
+                    archiveURL: url,
+                    outputURL: desiredTargetURL,
+                    desiredName: desiredName,
+                    renamedDueToConflict: false,
+                    fixedGarbledCount: fixedGarbledCount,
+                    extractedFileCount: extractedCount
+                )
+            }
+
+            let commit = try session.commitDirectory(stagedItemURL: commitSource, desiredName: desiredName)
+            progress(1.0, commit.finalURL.lastPathComponent)
+            return ExtractResult(
+                archiveURL: url,
+                outputURL: commit.finalURL,
+                desiredName: commit.desiredFileName,
+                renamedDueToConflict: commit.renamedDueToConflict,
+                fixedGarbledCount: fixedGarbledCount,
+                extractedFileCount: extractedCount
+            )
+        } catch {
+            session.abort()
+            if Self.isDiskFullError(error) {
+                throw EngineError.diskFull
+            }
+            throw error
+        }
+    }
+
+    /// 合并暂存目录到已有目录（仅用于用户显式选择 overwrite / skip 策略时，仍确保中途取消或失败零残留）。
+    private static func mergeStagedOutput(from src: URL, to dst: URL, conflict: ConflictPolicy) throws {
+        let fm = FileManager.default
+        var srcIsDir: ObjCBool = false
+        guard fm.fileExists(atPath: src.path, isDirectory: &srcIsDir) else { return }
+
+        if !srcIsDir.boolValue {
+            if fm.fileExists(atPath: dst.path) {
+                if conflict == .skip { return }
+                try fm.removeItem(at: dst)
+            }
+            try fm.moveItem(at: src, to: dst)
+            return
+        }
+
+        try fm.createDirectory(at: dst, withIntermediateDirectories: true)
+        let children = try fm.contentsOfDirectory(at: src, includingPropertiesForKeys: nil, options: [])
+        for child in children {
+            let childDst = dst.appendingPathComponent(child.lastPathComponent)
+            try mergeStagedOutput(from: child, to: childDst, conflict: conflict)
+        }
+    }
+
+    /// 批量原子解压多个压缩包：逐包顺序执行并汇报整体进度，单包失败不阻断其余包。
+    func extractBatch(archives: [URL],
+                      customBaseDir: URL? = nil,
+                      encodingOption: EncodingOption,
+                      excludeJunk: Bool,
+                      smartNoNesting: Bool,
+                      conflict: ConflictPolicy,
+                      limits: ExtractSecurityLimits = .default,
+                      progress: @escaping (Double, String) -> Void,
+                      isCancelled: @escaping () -> Bool) -> BatchExtractSummary {
+        guard !archives.isEmpty else {
+            return BatchExtractSummary(succeeded: [], failed: [], wasCancelled: false)
+        }
+
+        let totalCount = archives.count
+        var succeeded: [ExtractResult] = []
+        var failed: [BatchExtractFailure] = []
+        var wasCancelled = false
+
+        for (index, archiveURL) in archives.enumerated() {
+            if isCancelled() {
+                wasCancelled = true
+                break
+            }
+            let baseProgress = Double(index) / Double(totalCount)
+            let span = 1.0 / Double(totalCount)
+            let archivePrefix = totalCount > 1 ? "[\(index + 1)/\(totalCount)] \(archiveURL.lastPathComponent)" : archiveURL.lastPathComponent
+
+            do {
+                let res = try extractAtomic(
+                    archiveURL,
+                    customBaseDir: customBaseDir,
+                    encodingOption: encodingOption,
+                    excludeJunk: excludeJunk,
+                    smartNoNesting: smartNoNesting,
+                    conflict: conflict,
+                    limits: limits,
+                    progress: { subP, subName in
+                        let overall = min(0.99, baseProgress + subP * span)
+                        let label = totalCount > 1 ? "\(archivePrefix) · \(subName)" : subName
+                        progress(overall, label)
+                    },
+                    isCancelled: isCancelled
+                )
+                succeeded.append(res)
+            } catch EngineError.cancelled {
+                wasCancelled = true
+                break
+            } catch {
+                failed.append(BatchExtractFailure(
+                    archiveURL: archiveURL,
+                    errorDescription: error.localizedDescription
+                ))
+            }
+        }
+
+        if !wasCancelled {
+            progress(1.0, succeeded.last?.outputURL.lastPathComponent ?? "")
+        }
+        return BatchExtractSummary(succeeded: succeeded, failed: failed, wasCancelled: wasCancelled)
     }
 
     /// 生成不冲突的文件名：name 2.ext / name 3.ext …

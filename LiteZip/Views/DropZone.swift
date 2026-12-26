@@ -213,8 +213,8 @@ struct GlobalDropOverlay: View {
 
     private var subtitle: String {
         if mode == .compress {
-            return "支持文件与文件夹 · 拖入单个 .zip 将提示是否切换到解压"
+            return "支持文件与文件夹 · 拖入单个压缩包将提示是否切换到解压"
         }
-        return "仅支持 .zip 压缩包 · 自动识别 GBK / Big5 / Shift-JIS / UTF-8"
+        return "支持 ZIP / RAR / 7z / TAR.* · 支持多选批量解压 · 自动识别中文编码"
     }
 }

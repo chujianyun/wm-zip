@@ -17,6 +17,7 @@ final class AppState: ObservableObject {
 
     // 解压
     @Published var extractArchiveURL: URL?
+    @Published var extractQueueURLs: [URL] = []
     @Published var extractEntries: [ExtractEntry] = []
     @Published var detection: DetectionResult?
     @Published var extractEncoding: EncodingOption = .auto
@@ -49,18 +50,13 @@ final class AppState: ObservableObject {
     // MARK: - 外部打开（双击 / 右键打开方式 / 拖到 Dock 图标）
 
     func handleExternalOpen(urls: [URL]) {
-        let valid = urls.filter { $0.isFileURL }
+        let valid = Self.deduplicatedFileURLs(urls)
         guard !valid.isEmpty, !isProcessing else { return }
 
-        let nonDirZips = valid.filter { isZipFile($0) }
-        if valid.count == 1, let zip = nonDirZips.first {
+        let archives = valid.filter { isSupportedArchive($0) }
+        if archives.count == valid.count {
             mode = .extract
-            loadArchive(zip)
-            return
-        }
-        if nonDirZips.count == valid.count, let firstZip = nonDirZips.first {
-            mode = .extract
-            loadArchive(firstZip)
+            loadArchives(archives)
             return
         }
 
@@ -81,9 +77,9 @@ final class AppState: ObservableObject {
             panel.canChooseDirectories = true
             panel.prompt = "添加"
         } else {
-            panel.allowsMultipleSelection = false
+            panel.allowsMultipleSelection = true
             panel.canChooseDirectories = false
-            panel.allowedContentTypes = [.zip]
+            panel.allowedContentTypes = ArchiveFormatSupport.openPanelContentTypes
             panel.allowsOtherFileTypes = false
             panel.prompt = "选择压缩包"
         }
@@ -93,12 +89,12 @@ final class AppState: ObservableObject {
     }
 
     func handleDroppedURLs(_ urls: [URL]) {
-        let fileURLs = urls.filter { $0.isFileURL }
+        let fileURLs = Self.deduplicatedFileURLs(urls)
         guard !fileURLs.isEmpty, !isProcessing else { return }
 
         if mode == .compress {
-            // 智能分流：压缩列表为空且仅拖入单个 .zip 时，给出轻提示引导一键切换解压
-            if compressItems.isEmpty && fileURLs.count == 1 && isZipFile(fileURLs[0]) {
+            // 智能分流：压缩列表为空且仅拖入单个受支持压缩包时，给出轻提示引导一键切换解压
+            if compressItems.isEmpty && fileURLs.count == 1 && isSupportedArchive(fileURLs[0]) {
                 pendingZipRouteURL = fileURLs[0]
                 bannerText = nil
                 return
@@ -106,10 +102,11 @@ final class AppState: ObservableObject {
             pendingZipRouteURL = nil
             addCompressURLs(fileURLs)
         } else {
-            if let zip = fileURLs.first(where: { isZipFile($0) }) {
-                loadArchive(zip)
+            let archives = fileURLs.filter { isSupportedArchive($0) }
+            if !archives.isEmpty {
+                loadArchives(archives)
             } else {
-                showBanner("解压模式仅支持 .zip 压缩包；如需压缩文件请切换到「压缩文件」", isError: true)
+                showBanner("解压模式支持 .zip / .rar / .7z / .tar.* 等压缩包；如需压缩文件请切换到「压缩文件」", isError: true)
             }
         }
     }
@@ -211,10 +208,23 @@ final class AppState: ObservableObject {
     func resetExtract() {
         previewGeneration += 1
         extractArchiveURL = nil
+        extractQueueURLs = []
         extractEntries = []
         detection = nil
         isLoadingPreview = false
         customExtractBaseDir = nil
+    }
+
+    func removeExtractArchive(_ url: URL) {
+        let std = url.standardizedFileURL
+        extractQueueURLs.removeAll { $0.standardizedFileURL == std }
+        if extractQueueURLs.isEmpty {
+            resetExtract()
+        } else if extractQueueURLs.count == 1, let single = extractQueueURLs.first {
+            loadArchive(single)
+        } else {
+            extractArchiveURL = extractQueueURLs.first
+        }
     }
 
     private func pickDirectory(prompt: String) -> URL? {
@@ -227,10 +237,16 @@ final class AppState: ObservableObject {
         return panel.runModal() == .OK ? panel.url : nil
     }
 
-    private func isZipFile(_ url: URL) -> Bool {
-        let rv = try? url.resourceValues(forKeys: [.isDirectoryKey])
-        if rv?.isDirectory == true { return false }
-        return url.pathExtension.lowercased() == "zip"
+    private func isSupportedArchive(_ url: URL) -> Bool {
+        ArchiveFormatSupport.isSupportedArchiveURL(url)
+    }
+
+    private static func deduplicatedFileURLs(_ urls: [URL]) -> [URL] {
+        var seen = Set<URL>()
+        return urls.filter { url in
+            guard url.isFileURL else { return false }
+            return seen.insert(url.standardizedFileURL).inserted
+        }
     }
 
     private func makeItemImmediate(_ url: URL) -> CompressItem {
@@ -322,9 +338,27 @@ final class AppState: ObservableObject {
 
     func loadArchive(_ url: URL) {
         extractArchiveURL = url
+        extractQueueURLs = [url]
         extractEncoding = .auto
         customExtractBaseDir = nil
         refreshExtractPreview()
+    }
+
+    func loadArchives(_ urls: [URL]) {
+        let unique = Self.deduplicatedFileURLs(urls).filter { isSupportedArchive($0) }
+        guard !unique.isEmpty else { return }
+        if unique.count == 1, let single = unique.first {
+            loadArchive(single)
+            return
+        }
+        previewGeneration += 1
+        extractQueueURLs = unique
+        extractArchiveURL = unique.first
+        extractEntries = []
+        detection = nil
+        isLoadingPreview = false
+        bannerText = nil
+        lastResultURL = nil
     }
 
     func refreshExtractPreview() {
@@ -547,26 +581,135 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// 供访达右键「服务 → 使用轻压解压」在独立 AppState 实例上后台批量解压，支持实时进度与取消。
+    func startServiceExtract(
+        urls: [URL],
+        progress: @escaping (Double, String) -> Void = { _, _ in },
+        isCancelled: @escaping () -> Bool = { false },
+        completion: @escaping (BatchExtractSummary) -> Void
+    ) {
+        let unique = Self.deduplicatedFileURLs(urls).filter { ArchiveFormatSupport.isSupportedArchiveURL($0) }
+        guard !unique.isEmpty else {
+            DispatchQueue.main.async {
+                completion(BatchExtractSummary(
+                    succeeded: [],
+                    failed: [BatchExtractFailure(archiveURL: urls.first ?? URL(fileURLWithPath: "/"), errorDescription: ZipEngine.EngineError.empty.localizedDescription)],
+                    wasCancelled: false
+                ))
+            }
+            return
+        }
+
+        let ignoreJunk = settings.ignoreJunkOnExtract
+        let smartNoNesting = settings.smartNoNesting
+        let conflict = settings.conflictPolicy
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let summary = ZipEngine.shared.extractBatch(
+                archives: unique,
+                customBaseDir: nil,
+                encodingOption: .auto,
+                excludeJunk: ignoreJunk,
+                smartNoNesting: smartNoNesting,
+                conflict: conflict,
+                progress: progress,
+                isCancelled: isCancelled
+            )
+            DispatchQueue.main.async {
+                completion(summary)
+            }
+        }
+    }
+
     func startExtract() {
-        guard let url = extractArchiveURL, let plan = extractPlan, !isProcessing, !isLoadingPreview else { return }
-        let extractRoot = plan.extractRoot
-        let revealURL = plan.revealURL
+        guard !isProcessing, !isLoadingPreview else { return }
+        let queue = extractQueueURLs.isEmpty ? (extractArchiveURL.map { [$0] } ?? []) : extractQueueURLs
+        guard !queue.isEmpty else { return }
+
+        let customBase = customExtractBaseDir
         let enc = extractEncoding
         let ignoreJunk = settings.ignoreJunkOnExtract
+        let smartNoNesting = settings.smartNoNesting
         let conflict = settings.conflictPolicy
         let autoOpen = settings.autoOpenFolder
-        let fixedCount = extractEntries.filter { $0.needsFix && !(ignoreJunk && $0.isJunk) }.count
         let token = cancelToken
+
+        if queue.count > 1 {
+            beginWork()
+            runBackground({ report in
+                let summary = ZipEngine.shared.extractBatch(
+                    archives: queue,
+                    customBaseDir: customBase,
+                    encodingOption: enc,
+                    excludeJunk: ignoreJunk,
+                    smartNoNesting: smartNoNesting,
+                    conflict: conflict,
+                    progress: report,
+                    isCancelled: { token.isCancelled }
+                )
+                if summary.wasCancelled {
+                    throw ZipEngine.EngineError.cancelled
+                }
+                if summary.succeeded.isEmpty {
+                    let msg = summary.failed.map { "\($0.archiveURL.lastPathComponent)：\($0.errorDescription)" }.joined(separator: "；")
+                    throw NSError(domain: "LiteZip.BatchExtract", code: 1, userInfo: [NSLocalizedDescriptionKey: msg.isEmpty ? "解压失败" : msg])
+                }
+                return summary
+            }, onSuccess: { [weak self] summary in
+                let firstTarget = summary.succeeded.first!.outputURL
+                let anyRenamed = summary.succeeded.contains(where: \.renamedDueToConflict)
+                let note: String?
+                if !summary.failed.isEmpty {
+                    note = "其中 \(summary.failed.count) 个失败：\(summary.failed.map { $0.archiveURL.lastPathComponent }.joined(separator: "、"))"
+                } else if anyRenamed {
+                    note = "部分同名目录已自动顺延，未覆盖或混写"
+                } else {
+                    note = nil
+                }
+                self?.finishWork(
+                    "已批量解压 \(summary.succeeded.count) 个压缩包",
+                    note: note,
+                    resultURL: firstTarget,
+                    isDirectory: false
+                )
+                if autoOpen {
+                    NSWorkspace.shared.activateFileViewerSelecting(summary.succeeded.map(\.outputURL))
+                }
+            })
+            return
+        }
+
+        let url = queue[0]
         beginWork()
         runBackground({ report in
-            try FileManager.default.createDirectory(at: extractRoot, withIntermediateDirectories: true)
-            _ = try ZipEngine.shared.extract(url, to: extractRoot, encodingOption: enc, excludeJunk: ignoreJunk,
-                                             conflict: conflict, progress: report, isCancelled: { token.isCancelled })
-            return FileManager.default.fileExists(atPath: revealURL.path) ? revealURL : extractRoot
-        }, onSuccess: { [weak self] targetURL in
-            let fixHint = fixedCount > 0 ? "（已修复 \(fixedCount) 处乱码文件名）" : ""
-            self?.finishWork("已解压到 \(targetURL.displayPath)\(fixHint)", resultURL: targetURL, isDirectory: true)
-            if autoOpen { NSWorkspace.shared.open(targetURL) }
+            return try ZipEngine.shared.extractAtomic(
+                url,
+                customBaseDir: customBase,
+                encodingOption: enc,
+                excludeJunk: ignoreJunk,
+                smartNoNesting: smartNoNesting,
+                conflict: conflict,
+                progress: report,
+                isCancelled: { token.isCancelled }
+            )
+        }, onSuccess: { [weak self] result in
+            let fixHint = result.fixedGarbledCount > 0 ? "（已修复 \(result.fixedGarbledCount) 处乱码文件名）" : ""
+            let note = result.renamedDueToConflict ? "目标目录已有同名文件夹，已自动顺延且未混写" : nil
+            var isDirFlag: ObjCBool = false
+            let isDir = FileManager.default.fileExists(atPath: result.outputURL.path, isDirectory: &isDirFlag) && isDirFlag.boolValue
+            self?.finishWork(
+                "已解压到 \(result.outputURL.displayPath)\(fixHint)",
+                note: note,
+                resultURL: result.outputURL,
+                isDirectory: isDir
+            )
+            if autoOpen {
+                if isDir {
+                    NSWorkspace.shared.open(result.outputURL)
+                } else {
+                    NSWorkspace.shared.activateFileViewerSelecting([result.outputURL])
+                }
+            }
         })
     }
 }
