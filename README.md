@@ -18,7 +18,7 @@
 
 ## 简介
 
-**轻压（LiteZip）** 是一款专注于日常标准 `.zip` 压缩与解压的纯原生 macOS 桌面工具，基于 SwiftUI 与 Apple 原生 `Compression` 框架构建，整体安装包不到 4 MB。
+**轻压（LiteZip）** 是一款专注于日常标准 `.zip` 压缩与多格式解压的纯原生 macOS 桌面工具，基于 SwiftUI 与 Apple 原生 `Compression` 框架构建，整体安装包仅约 4 MB。
 
 针对 macOS 自带归档实用工具在跨平台收发 `.zip` 时的常见痛点——发给 Windows 时附带 `.DS_Store` / `__MACOSX` 垃圾文件、收到非 UTF-8 压缩包时中文文件名乱码——轻压提供简洁的双页工作区（「压缩文件」与「解压文件」），所有压缩、解码与解压操作均在本机离线完成，不联网、不上传文件、无广告且无后台常驻进程。
 
@@ -30,12 +30,12 @@
 
 | 版本 | 发布日期 | 支持架构 | 系统要求 | 安装包 | 大小 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `v1.4` | 2026-12-26 | Apple Silicon (`arm64`) & Intel (`x86_64`) Universal | macOS 13.0+ | `LiteZip_1.4_macos-universal.dmg` | 3.82 MB |
+| `v1.5` | 2026-12-27 | Apple Silicon (`arm64`) & Intel (`x86_64`) Universal | macOS 13.0+ | `LiteZip_1.5_macos-universal.dmg` | 4.01 MB |
 
-当前版本 `LiteZip_1.4_macos-universal.dmg` 的 SHA-256 校验值：
+当前版本 `LiteZip_1.5_macos-universal.dmg` 的 SHA-256 校验值：
 
 ```text
-f18d8cc5489c14c4ad351ca894564d94dd44483d2d4e012794c6e7a15e63408e
+df0b15cd00309a278a2fa8e0e20bf4dde58829fcd3eef91f446e466c32c90414
 ```
 
 ### 首次运行提示说明（Gatekeeper）

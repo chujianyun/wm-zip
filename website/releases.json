@@ -1,17 +1,17 @@
 {
-  "version": "1.4",
-  "releasedAt": "2026-12-26",
+  "version": "1.5",
+  "releasedAt": "2026-12-27",
   "artifacts": [
     {
       "id": "macos-universal",
       "label": "macOS 通用版（Universal）",
       "subtitle": "原生支持 Apple Silicon（arm64）与 Intel（x86_64）· macOS 13.0+",
       "format": "DMG",
-      "filename": "LiteZip_1.4_macos-universal.dmg",
-      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/LiteZip_1.4_macos-universal.dmg",
-      "sizeBytes": 4006627,
-      "sizeText": "3.82 MB",
-      "sha256": "f18d8cc5489c14c4ad351ca894564d94dd44483d2d4e012794c6e7a15e63408e"
+      "filename": "LiteZip_1.5_macos-universal.dmg",
+      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/LiteZip_1.5_macos-universal.dmg",
+      "sizeBytes": 4202690,
+      "sizeText": "4.01 MB",
+      "sha256": "df0b15cd00309a278a2fa8e0e20bf4dde58829fcd3eef91f446e466c32c90414"
     }
   ]
 }

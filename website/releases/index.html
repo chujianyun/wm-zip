@@ -46,7 +46,7 @@
             </svg>
           </button>
           <a class="nav-training" href="https://training.wumingai.xyz/" target="_blank" rel="noopener noreferrer">悟鸣官网<span aria-hidden="true"> ↗</span></a>
-          <a class="nav-dl" id="nav-download-btn" href="https://zip.wumingai.xyz/d/v1.4/LiteZip_1.4_macos-universal.dmg" data-release-link="macos-universal" download="LiteZip_1.4_macos-universal.dmg"><span>免费</span>下载</a>
+          <a class="nav-dl" id="nav-download-btn" href="https://zip.wumingai.xyz/d/v1.5/LiteZip_1.5_macos-universal.dmg" data-release-link="macos-universal" download="LiteZip_1.5_macos-universal.dmg"><span>免费</span>下载</a>
           <button type="button" class="icon-btn nav-menu-btn" id="nav-menu-btn" aria-expanded="false" aria-controls="nav-links" aria-label="导航菜单">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
               <path class="i-open" d="M4 7h16M4 12h16M4 17h16" />
@@ -62,15 +62,40 @@
         <h1>版本发布</h1>
         <p class="lede">轻压 LiteZip 的正式版记录。苹果芯片和 Intel Mac 使用同一个安装包。</p>
         <div class="release-actions">
-          <a class="btn-primary" href="https://zip.wumingai.xyz/d/v1.4/LiteZip_1.4_macos-universal.dmg" data-release-link="macos-universal" download="LiteZip_1.4_macos-universal.dmg">下载最新版</a>
+          <a class="btn-primary" href="https://zip.wumingai.xyz/d/v1.5/LiteZip_1.5_macos-universal.dmg" data-release-link="macos-universal" download="LiteZip_1.5_macos-universal.dmg">下载最新版</a>
           <a class="btn-ghost" href="../docs/index.html">阅读使用文档</a>
         </div>
       </header>
 
+      <article id="v1.5" class="release">
+        <div class="release-meta">
+          <a href="#v1.5">v1.5</a>
+          <span>最新版</span>
+          <time datetime="2026-12-27">2026 年 12 月 27 日</time>
+        </div>
+        <div class="prose">
+          <h2>新增访达右键批量解压与多格式解压，右键菜单更清爽</h2>
+          <ul>
+            <li><strong>访达右键「服务 → 使用轻压解压」</strong>：选中单个或多个压缩包即可一键后台批量解压，轻量浮窗展示实时进度并支持随时取消；自动防套娃、重名自动顺延，解压完成自动定位结果且不常驻内存。</li>
+            <li><strong>非压缩包自动隐藏解压入口</strong>：右键菜单精确匹配受支持的归档格式，选中普通文件夹或普通文件（含 <code>.dmg</code> / <code>.pkg</code> / <code>.iso</code> 等）时不再出现「使用轻压解压」，并支持版本升级后自动刷新系统服务菜单。</li>
+            <li><strong>新增多格式只读解压与快捷键指引</strong>：除标准 <code>.zip</code> 外，支持直接解压 <code>.rar</code>、<code>.7z</code>、<code>.tar</code>、<code>.tar.gz</code>（<code>.tgz</code>）、<code>.tar.bz2</code>（<code>.tbz2</code>）、<code>.tar.xz</code>（<code>.txz</code>）、<code>.gz</code>、<code>.bz2</code>、<code>.xz</code>，保留编码预览与安全防护，并在设置页提供自定义系统快捷键入口。</li>
+          </ul>
+          <h2 id="verify">下载与校验</h2>
+          <p>macOS 13.0 及以上 · Universal（Apple Silicon / Intel）</p>
+          <p><a href="https://zip.wumingai.xyz/d/v1.5/LiteZip_1.5_macos-universal.dmg" data-release-link="macos-universal" download="LiteZip_1.5_macos-universal.dmg"><span data-release="filename:macos-universal">LiteZip_1.5_macos-universal.dmg</span></a><br /><span data-release="sizeText:macos-universal">4.01 MB</span></p>
+          <div class="digest" translate="no">
+            <strong>SHA-256</strong>
+            <button type="button" class="copy-btn" aria-live="polite">复制校验值</button>
+            <code data-release="sha256:macos-universal">df0b15cd00309a278a2fa8e0e20bf4dde58829fcd3eef91f446e466c32c90414</code>
+          </div>
+          <p>在 Mac 的「终端」输入 <code>shasum -a 256</code>，补一个空格，再把下载的 DMG 拖进终端，按回车。将输出开头的 64 位字符与上方逐一比对。如果不一致，请停止安装并重新下载。</p>
+          <p><a href="../docs/index.html#first-launch">首次打开说明</a> · <a href="../releases.json">查看发布清单</a></p>
+        </div>
+      </article>
+
       <article id="v1.4" class="release">
         <div class="release-meta">
           <a href="#v1.4">v1.4</a>
-          <span>最新版</span>
           <time datetime="2026-12-26">2026 年 12 月 26 日</time>
         </div>
         <div class="prose">
@@ -80,16 +105,6 @@
             <li><strong>访达右键压缩新增轻量进度浮窗</strong>：实时查看一个或多个压缩任务的进度，支持随时取消，压完自动在访达高亮选中文件，不常驻菜单栏。</li>
             <li><strong>重名防覆盖与取消无残留</strong>：压缩期间若目录里新增同名文件，会自动顺延编号避免覆盖原文件；中途取消或意外退出时也会自动清理临时文件。</li>
           </ul>
-          <h2 id="verify">下载与校验</h2>
-          <p>macOS 13.0 及以上 · Universal（Apple Silicon / Intel）</p>
-          <p><a href="https://zip.wumingai.xyz/d/v1.4/LiteZip_1.4_macos-universal.dmg" data-release-link="macos-universal" download="LiteZip_1.4_macos-universal.dmg"><span data-release="filename:macos-universal">LiteZip_1.4_macos-universal.dmg</span></a><br /><span data-release="sizeText:macos-universal">3.82 MB</span></p>
-          <div class="digest" translate="no">
-            <strong>SHA-256</strong>
-            <button type="button" class="copy-btn" aria-live="polite">复制校验值</button>
-            <code data-release="sha256:macos-universal">f18d8cc5489c14c4ad351ca894564d94dd44483d2d4e012794c6e7a15e63408e</code>
-          </div>
-          <p>在 Mac 的「终端」输入 <code>shasum -a 256</code>，补一个空格，再把下载的 DMG 拖进终端，按回车。将输出开头的 64 位字符与上方逐一比对。如果不一致，请停止安装并重新下载。</p>
-          <p><a href="../docs/index.html#first-launch">首次打开说明</a> · <a href="../releases.json">查看发布清单</a></p>
         </div>
       </article>
 
