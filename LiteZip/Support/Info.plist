@@ -117,10 +117,18 @@
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>轻压需要访问“桌面”文件夹，以便读取待压缩或解压的文件，并将结果保存到桌面或默认输出目录。</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>轻压需要访问“文稿”文件夹，以便读取待压缩或解压的文件，并将结果保存到原文件夹旁。</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>轻压需要访问“下载”文件夹，以便读取待压缩或解压的文件，并将结果保存到原文件夹旁。</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 wuming</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>轻压需要访问外接存储卷中的文件，以便完成您发起的压缩或解压操作。</string>
 	<key>NSServices</key>
 	<array>
 		<dict>

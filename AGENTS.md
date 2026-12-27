@@ -22,7 +22,7 @@ xcodebuild -project LiteZip.xcodeproj \
   clean build
 ```
 
-Note: Code signing is disabled in `project.yml` (`CODE_SIGNING_ALLOWED: "NO"`), so local builds and tests run without an Apple Developer certificate.
+Note: Local builds default to full bundle ad-hoc signing (`CODE_SIGNING_ALLOWED: "YES"`, `CODE_SIGN_IDENTITY: "-"`), requiring no Apple Developer certificate while preserving valid `_CodeSignature/CodeResources` and Designated Requirement for macOS TCC. Release Universal packages must pass `scripts/sign-and-verify.sh --require-universal` (optionally with `SIGN_IDENTITY` / `NOTARY_PROFILE` for Developer ID notarization).
 
 ## Testing
 

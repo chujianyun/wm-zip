@@ -233,6 +233,7 @@ final class LiteZipAppDelegate: NSObject, NSApplicationDelegate {
 
         job.startServiceCompress(
             urls: urls,
+            precomputedPlan: plan,
             progress: { p, name in
                 progressLock.lock()
                 let now = Date()
@@ -263,14 +264,28 @@ final class LiteZipAppDelegate: NSObject, NSApplicationDelegate {
                     Task { @MainActor in
                         ServiceJobStore.shared.markFailed(id: jobID, message: err.localizedDescription)
                     }
-                    NSApp.activate(ignoringOtherApps: true)
-                    let alert = NSAlert()
-                    alert.messageText = "使用轻压压缩失败"
-                    alert.informativeText = err.localizedDescription
-                    alert.runModal()
+                    self?.presentServiceErrorAlert(title: "使用轻压压缩失败", error: err)
                 }
             }
             self?.terminateIfIdleBackgroundService()
+        }
+    }
+
+    private func presentServiceErrorAlert(title: String, error: Error) {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        if ZipEngine.isPermissionError(error) {
+            alert.messageText = "需要“文件与文件夹”访问权限"
+            alert.informativeText = "系统拦截了轻压访问该文件夹。请在「系统设置 → 隐私与安全性 → 文件与文件夹」中开启「轻压」对应的目录开关，开启后即可一键压缩，无需重复确认。\n\n\(error.localizedDescription)"
+            alert.addButton(withTitle: "前往系统设置")
+            alert.addButton(withTitle: "取消")
+            if alert.runModal() == .alertFirstButtonReturn {
+                AppState.openFilesAndFoldersPrivacySettings()
+            }
+        } else {
+            alert.messageText = title
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
         }
     }
 

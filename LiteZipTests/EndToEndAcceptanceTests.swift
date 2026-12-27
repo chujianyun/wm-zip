@@ -400,6 +400,22 @@ final class EndToEndAcceptanceTests: XCTestCase {
         settingsWindow.appearance = NSAppearance(named: .aqua)
         settingsWindow.contentView = NSHostingView(rootView: SettingsView().environmentObject(settingsState))
         settingsWindow.orderFront(nil)
+        settingsWindow.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        // 滚动到底部以完整展示「访达右键与系统快捷键」与「文件夹访问权限」卡片
+        func scrollAllToBottom(_ view: NSView) {
+            if let scrollView = view as? NSScrollView, let docView = scrollView.documentView {
+                let targetY = docView.isFlipped ? max(0, docView.bounds.height - scrollView.contentView.bounds.height) : 0
+                docView.scroll(NSPoint(x: 0, y: targetY))
+                scrollView.reflectScrolledClipView(scrollView.contentView)
+            }
+            for sub in view.subviews {
+                scrollAllToBottom(sub)
+            }
+        }
+        if let root = settingsWindow.contentView {
+            scrollAllToBottom(root)
+        }
         saveScreenshotIfRequested(window: settingsWindow, filename: "07-settings-finder-shortcuts.png")
         settingsWindow.orderOut(nil)
 

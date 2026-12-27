@@ -15,6 +15,7 @@
 		2079274D1DF79FB3C93A7C0A /* ExtractPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E388FC8E72EA8904FAA99418 /* ExtractPanel.swift */; };
 		3A2EAC3D68DD5017643C1AD7 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5A1CD1E8B0EB888BC3A3450 /* ContentView.swift */; };
 		3B8E7C25990883A69CF99778 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DA1ABBD0102F82C07EA84D0 /* Theme.swift */; };
+		3F7CE97DE805CD0FED052926 /* CodeSigningContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5820966D09A33C4C085725A /* CodeSigningContractTests.swift */; };
 		473A8E3752CDD8CE876CD28C /* DropZone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AD764869A291F33375852E7 /* DropZone.swift */; };
 		4FAD3ADC53E9C6A51CCAE643 /* EndToEndAcceptanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B763BAB7CC240718760E14BC /* EndToEndAcceptanceTests.swift */; };
 		660236D928EEB5D05FA0A1E3 /* ServiceProgressPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 307E6AB45670C5A7317EF488 /* ServiceProgressPanel.swift */; };
@@ -26,6 +27,7 @@
 		A1EFFEE8995E555B797C838B /* BatchExtractEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F7B4D77B1A5BB806C6F3C66 /* BatchExtractEngineTests.swift */; };
 		B3423ECC778360A736D5443D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA8F2CBE4025F1DA004958EA /* Assets.xcassets */; };
 		B9CCC96DB28446D1A5956124 /* ZipEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2375A93CBBED5A131BB4672C /* ZipEngine.swift */; };
+		C0A07F96D89BF4CBD3FFFB94 /* MultiFolderCompressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C67C6E75FA0F64F701CF8A3 /* MultiFolderCompressionTests.swift */; };
 		C3397790A84D33FEA662FF8E /* AtomicStagingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9B9434FD5D665E62ACCBECC /* AtomicStagingTests.swift */; };
 		CA3CA4F2B47682450E3C7AD3 /* ArchiveReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48811CC6A2C26067A7799319 /* ArchiveReader.swift */; };
 		DCA3A498265E74A5C282EB95 /* CompressPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A7217D4AEF227F4C39ADAE /* CompressPanel.swift */; };
@@ -56,6 +58,7 @@
 		48811CC6A2C26067A7799319 /* ArchiveReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveReader.swift; sourceTree = "<group>"; };
 		5F7B4D77B1A5BB806C6F3C66 /* BatchExtractEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchExtractEngineTests.swift; sourceTree = "<group>"; };
 		62068932753D300ABD63B28D /* StringEncoding+LiteZip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StringEncoding+LiteZip.swift"; sourceTree = "<group>"; };
+		6C67C6E75FA0F64F701CF8A3 /* MultiFolderCompressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultiFolderCompressionTests.swift; sourceTree = "<group>"; };
 		6F10AFA8AA41E3E67A0ABF0F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		7AD764869A291F33375852E7 /* DropZone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropZone.swift; sourceTree = "<group>"; };
 		8F214EB957498F20090CCB9A /* ZipWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipWriter.swift; sourceTree = "<group>"; };
@@ -65,6 +68,7 @@
 		A9A7217D4AEF227F4C39ADAE /* CompressPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompressPanel.swift; sourceTree = "<group>"; };
 		AA8F2CBE4025F1DA004958EA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AB3F3EFD0DD32F5207655572 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		B5820966D09A33C4C085725A /* CodeSigningContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeSigningContractTests.swift; sourceTree = "<group>"; };
 		B5A1CD1E8B0EB888BC3A3450 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B763BAB7CC240718760E14BC /* EndToEndAcceptanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndToEndAcceptanceTests.swift; sourceTree = "<group>"; };
 		C9B9434FD5D665E62ACCBECC /* AtomicStagingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtomicStagingTests.swift; sourceTree = "<group>"; };
@@ -160,9 +164,11 @@
 			children = (
 				C9B9434FD5D665E62ACCBECC /* AtomicStagingTests.swift */,
 				5F7B4D77B1A5BB806C6F3C66 /* BatchExtractEngineTests.swift */,
+				B5820966D09A33C4C085725A /* CodeSigningContractTests.swift */,
 				B763BAB7CC240718760E14BC /* EndToEndAcceptanceTests.swift */,
 				F21C2162B1228C5FCE36F28C /* ExtractSecurityTests.swift */,
 				3EC49F290A2F99E8ADCF4134 /* InfoPlistServiceContractTests.swift */,
+				6C67C6E75FA0F64F701CF8A3 /* MultiFolderCompressionTests.swift */,
 				90820BD7BEFD91FFF75E6931 /* ServiceEntryRoutingTests.swift */,
 			);
 			path = LiteZipTests;
@@ -295,9 +301,11 @@
 			files = (
 				C3397790A84D33FEA662FF8E /* AtomicStagingTests.swift in Sources */,
 				A1EFFEE8995E555B797C838B /* BatchExtractEngineTests.swift in Sources */,
+				3F7CE97DE805CD0FED052926 /* CodeSigningContractTests.swift in Sources */,
 				4FAD3ADC53E9C6A51CCAE643 /* EndToEndAcceptanceTests.swift in Sources */,
 				F63C9D27EFA62796599B36AE /* ExtractSecurityTests.swift in Sources */,
 				9F69005DD1F32C5C85C82EDD /* InfoPlistServiceContractTests.swift in Sources */,
+				C0A07F96D89BF4CBD3FFFB94 /* MultiFolderCompressionTests.swift in Sources */,
 				0D60908B2808712F452B5A3E /* ServiceEntryRoutingTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -422,9 +430,9 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGNING_REQUIRED = NO;
-				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_IDENTITY = "-";
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
@@ -503,9 +511,9 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGNING_REQUIRED = NO;
-				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_IDENTITY = "-";
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = dwarf;

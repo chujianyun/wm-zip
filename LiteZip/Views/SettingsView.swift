@@ -234,6 +234,31 @@ struct SettingsView: View {
                     .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.accentSoft, lineWidth: 1))
                     .buttonStyle(.plain)
                 }
+
+                Rectangle().fill(Theme.accentSoft).frame(height: 1)
+
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("文件夹访问权限")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Theme.accentDark)
+                        Text("若访问「文稿 / 桌面 / 下载」时被系统拦截，可前往隐私设置开启轻压权限，开启后无需重复确认。")
+                            .font(.system(size: 11))
+                            .foregroundColor(Color(red: 0.059, green: 0.463, blue: 0.431))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    Button("打开隐私设置…") {
+                        AppState.openFilesAndFoldersPrivacySettings()
+                    }
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(Theme.accentDark)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.accentSoft, lineWidth: 1))
+                    .buttonStyle(.plain)
+                }
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)

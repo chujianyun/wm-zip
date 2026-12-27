@@ -18,6 +18,7 @@ final class ZipEngine {
         case zipBomb(String)
         case encryptedArchive
         case unsupportedFeature(String)
+        case permissionDenied(String)
 
         var errorDescription: String? {
             switch self {
@@ -37,8 +38,33 @@ final class ZipEngine {
                 return "该压缩包已设置密码加密，暂不支持解压加密压缩包"
             case .unsupportedFeature(let detail):
                 return "该压缩包包含暂不支持的压缩特性：\(detail)"
+            case .permissionDenied(let path):
+                return "没有权限访问「\(path)」，请在「系统设置 → 隐私与安全性 → 文件与文件夹」中允许「轻压」访问对应目录后重试。"
             }
         }
+    }
+
+    /// 识别文件系统读/写权限拒绝错误（含 TCC 拦截、POSIX EACCES/EPERM 与 Cocoa 权限错误）。
+    static func isPermissionError(_ error: Error) -> Bool {
+        if case EngineError.permissionDenied = error {
+            return true
+        }
+        if case AtomicStagingSession.StagingError.destinationNotWritable = error {
+            return true
+        }
+        let nsErr = error as NSError
+        if nsErr.domain == NSCocoaErrorDomain &&
+            (nsErr.code == NSFileReadNoPermissionError || nsErr.code == NSFileWriteNoPermissionError) {
+            return true
+        }
+        if nsErr.domain == NSPOSIXErrorDomain &&
+            (nsErr.code == Int(EACCES) || nsErr.code == Int(EPERM)) {
+            return true
+        }
+        if let underlying = nsErr.userInfo[NSUnderlyingErrorKey] as? NSError {
+            return isPermissionError(underlying)
+        }
+        return false
     }
 
     struct CompressResult {
@@ -131,13 +157,41 @@ final class ZipEngine {
                     let basePath = base.path
                     if basePath == stagingDirCanonicalPath { continue }
                     let rootName = item.url.lastPathComponent
+                    progress(0.0, "正在扫描：\(rootName)…")
+                    // 先校验根目录本身可读，防止根目录无权限时 enumerator 直接返回空序列导致静默漏文件
+                    do {
+                        _ = try fm.contentsOfDirectory(atPath: basePath)
+                    } catch {
+                        if Self.isPermissionError(error) {
+                            throw EngineError.permissionDenied(item.url.displayPath)
+                        }
+                        throw error
+                    }
                     pending.append(Pending(archivePath: rootName + "/", fileURL: item.url, isDirectory: true))
+                    var enumerationError: Error?
                     guard let en = fm.enumerator(at: base,
                                                  includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey],
                                                  options: [],
-                                                 errorHandler: nil) else { continue }
+                                                 errorHandler: { failedURL, err in
+                                                     let failedName = failedURL.lastPathComponent
+                                                     if AtomicStagingSession.isStagingDirectoryName(failedName) {
+                                                         return true
+                                                     }
+                                                     if excludeJunk && Self.isJunkName(failedName) {
+                                                         return true
+                                                     }
+                                                     if Self.isPermissionError(err) {
+                                                         enumerationError = EngineError.permissionDenied(failedURL.displayPath)
+                                                     } else {
+                                                         enumerationError = err
+                                                     }
+                                                     return false
+                                                 }) else {
+                        throw EngineError.permissionDenied(item.url.displayPath)
+                    }
                     for case let u as URL in en {
                         if isCancelled() { throw EngineError.cancelled }
+                        if let enumErr = enumerationError { throw enumErr }
                         let lastComp = u.lastPathComponent
                         let uCanonical = u.resolvingSymlinksInPath().standardizedFileURL
                         let uPath = uCanonical.path
@@ -155,9 +209,16 @@ final class ZipEngine {
                             if isDir { en.skipDescendants() }
                             continue
                         }
+                        if isDir {
+                            progress(0.0, "正在扫描：\(ap)")
+                        }
                         pending.append(Pending(archivePath: ap, fileURL: u, isDirectory: isDir))
                     }
+                    if let enumErr = enumerationError {
+                        throw enumErr
+                    }
                 } else {
+                    progress(0.0, "正在扫描：\(item.name)…")
                     pending.append(Pending(archivePath: item.name, fileURL: item.url, isDirectory: false))
                 }
             }
