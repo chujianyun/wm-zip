@@ -195,4 +195,17 @@ final class InfoPlistServiceContractTests: XCTestCase {
             XCTAssertTrue(allUTIs.contains(uti), "CFBundleDocumentTypes 应包含 UTI \(uti)")
         }
     }
+
+    func testFolderUsageDescriptionsAreDeclared() throws {
+        let requiredKeys = [
+            "NSDocumentsFolderUsageDescription",
+            "NSDesktopFolderUsageDescription",
+            "NSDownloadsFolderUsageDescription",
+            "NSRemovableVolumesUsageDescription"
+        ]
+        for key in requiredKeys {
+            let value = (info[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            XCTAssertFalse(value.isEmpty, "Info.plist 必须声明受保护目录用途说明键 \(key)")
+        }
+    }
 }

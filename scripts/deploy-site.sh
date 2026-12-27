@@ -12,6 +12,8 @@ set -euo pipefail
 #   DEPLOY_HOST       SSH 目标（例如 user@your-server-ip）
 #
 # 可选环境变量：
+#   SIGN_IDENTITY     正式发布签名证书（如 "Developer ID Application: ..."）；留空时自动执行双架构完整 Ad-Hoc 封签
+#   NOTARY_PROFILE    xcrun notarytool 的 keychain profile（与 SIGN_IDENTITY 配合自动公证并装订 DMG）
 #   DEPLOY_SSH_KEY    SSH 私钥路径（默认 ~/.ssh/id_ed25519）
 #   DEPLOY_DIR        远端静态站目录（默认 /var/www/wm-zip）
 #   SITE_DOMAIN       虚拟主机主域名（默认 zip.wumingai.xyz）
@@ -94,9 +96,20 @@ if [[ "$DO_BUILD" -eq 1 ]]; then
       clean build
   rm -rf "$DMG_STAGE" "$DMG_SRC"
   mkdir -p "$DMG_STAGE"
-  cp -R "$DERIVED_DIR/Build/Products/Release/LiteZip.app" "$DMG_STAGE/"
+  RELEASE_APP="$DERIVED_DIR/Build/Products/Release/LiteZip.app"
+  "$ROOT_DIR/scripts/sign-and-verify.sh" --require-universal "$RELEASE_APP"
+  cp -R "$RELEASE_APP" "$DMG_STAGE/"
   ln -s /Applications "$DMG_STAGE/Applications"
   hdiutil create -volname "轻压 LiteZip ${VERSION}" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG_SRC"
+  if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+    codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG_SRC"
+    if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+      echo "==> Submitting DMG for Apple notarization (profile=${NOTARY_PROFILE})..."
+      xcrun notarytool submit "$DMG_SRC" --keychain-profile "$NOTARY_PROFILE" --wait
+      xcrun stapler staple "$DMG_SRC"
+      xcrun stapler validate "$DMG_SRC"
+    fi
+  fi
 fi
 
 if [[ ! -f "$DMG_SRC" ]]; then

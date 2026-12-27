@@ -519,8 +519,28 @@ final class AppState: ObservableObject {
         })
     }
 
+    /// 访达右键压缩预规划结果（复用同一份规划，避免主线程重复遍历选中项元数据）。
+    struct ServiceCompressPlan {
+        let effective: [CompressItem]
+        let saveDir: URL
+        let desiredName: String
+    }
+
+    /// 打开「系统设置 → 隐私与安全性 → 文件与文件夹」，引导用户授予轻压访问受保护目录权限。
+    static func openFilesAndFoldersPrivacySettings() {
+        let candidates = [
+            "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_FilesAndFolders",
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders"
+        ]
+        for raw in candidates {
+            if let url = URL(string: raw), NSWorkspace.shared.open(url) {
+                return
+            }
+        }
+    }
+
     /// 计算访达右键服务的目标保存目录与期望归档名（用于在启动压缩前即时展示悬浮进度窗）。
-    func planServiceCompress(urls: [URL]) -> (effective: [CompressItem], saveDir: URL, desiredName: String)? {
+    func planServiceCompress(urls: [URL]) -> ServiceCompressPlan? {
         var seen = Set<URL>()
         let uniqueURLs = urls.filter { url in
             guard url.isFileURL else { return false }
@@ -537,17 +557,18 @@ final class AppState: ObservableObject {
             ? effective[0].url.resolvingSymlinksInPath().deletingLastPathComponent()
             : settings.resolvedSaveDir
         let desiredName = ZipEngine.shared.defaultArchiveName(for: effective)
-        return (effective, dir, desiredName)
+        return ServiceCompressPlan(effective: effective, saveDir: dir, desiredName: desiredName)
     }
 
     /// 供访达右键「服务 → 使用轻压压缩」在独立 AppState 实例上后台打包，支持实时进度与任务取消。
     func startServiceCompress(
         urls: [URL],
+        precomputedPlan: ServiceCompressPlan? = nil,
         progress: @escaping (Double, String) -> Void = { _, _ in },
         isCancelled: @escaping () -> Bool = { false },
         completion: @escaping (Result<ZipEngine.CompressResult, Error>) -> Void
     ) {
-        guard let plan = planServiceCompress(urls: urls) else {
+        guard let plan = precomputedPlan ?? planServiceCompress(urls: urls) else {
             DispatchQueue.main.async {
                 completion(.failure(ZipEngine.EngineError.empty))
             }
