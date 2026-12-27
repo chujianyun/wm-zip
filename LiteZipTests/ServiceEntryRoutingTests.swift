@@ -72,6 +72,99 @@ final class ServiceEntryRoutingTests: XCTestCase {
         XCTAssertEqual(urls.map(\.standardizedFileURL), [f1.standardizedFileURL, f2.standardizedFileURL])
     }
 
+    func testExtractFileURLsReadsModernFileURLPasteboard() throws {
+        let f1 = tempDir.appendingPathComponent("现代一.zip")
+        let f2 = tempDir.appendingPathComponent("现代二.tar.gz")
+        try Data().write(to: f1)
+        try Data().write(to: f2)
+
+        let pb = NSPasteboard.withUniqueName()
+        defer { pb.releaseGlobally() }
+        pb.clearContents()
+        let item1 = NSPasteboardItem()
+        item1.setString(f1.absoluteString, forType: .fileURL)
+        let item2 = NSPasteboardItem()
+        item2.setString(f2.absoluteString, forType: .fileURL)
+        let itemDup = NSPasteboardItem()
+        itemDup.setString(f1.absoluteString, forType: .fileURL)
+        XCTAssertTrue(pb.writeObjects([item1, item2, itemDup]))
+
+        let urls = LiteZipAppDelegate.extractFileURLs(from: pb)
+        XCTAssertEqual(urls.map(\.standardizedFileURL), [f1.standardizedFileURL, f2.standardizedFileURL])
+    }
+
+    func testExtractFileURLsPrefersModernFileURLOverLegacyFilenames() throws {
+        let modernURL = tempDir.appendingPathComponent("优先现代.zip")
+        let legacyURL = tempDir.appendingPathComponent("旧版回退.zip")
+        try Data().write(to: modernURL)
+        try Data().write(to: legacyURL)
+
+        let pb = NSPasteboard.withUniqueName()
+        defer { pb.releaseGlobally() }
+        let filenamesType = NSPasteboard.PasteboardType("NSFilenamesPboardType")
+        pb.declareTypes([filenamesType, .fileURL], owner: nil)
+        XCTAssertTrue(pb.setPropertyList([legacyURL.path], forType: filenamesType))
+        XCTAssertTrue(pb.setString(modernURL.absoluteString, forType: .fileURL))
+
+        let urls = LiteZipAppDelegate.extractFileURLs(from: pb)
+        XCTAssertEqual(
+            urls.map(\.standardizedFileURL),
+            [modernURL.standardizedFileURL],
+            "extractFileURLs(from:) 应优先读取现代 public.file-url (NSURL)，再回退 NSFilenamesPboardType"
+        )
+    }
+
+    func testRefreshDynamicServicesTriggersOnFirstLaunchAndVersionUpgradeOnly() throws {
+        let suiteName = "com.wuming.litezip.tests.services.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        var refreshCount = 0
+        let trigger: () -> Void = { refreshCount += 1 }
+
+        // 首次安装启动：应触发一次刷新
+        XCTAssertTrue(
+            LiteZipAppDelegate.refreshDynamicServicesIfNeeded(
+                versionSignature: "1.4 (6)",
+                defaults: defaults,
+                refreshAction: trigger
+            )
+        )
+        XCTAssertEqual(refreshCount, 1)
+        XCTAssertEqual(defaults.string(forKey: LiteZipAppDelegate.servicesVersionDefaultsKey), "1.4 (6)")
+
+        // 同版本再次启动：不应重复刷新
+        XCTAssertFalse(
+            LiteZipAppDelegate.refreshDynamicServicesIfNeeded(
+                versionSignature: "1.4 (6)",
+                defaults: defaults,
+                refreshAction: trigger
+            )
+        )
+        XCTAssertEqual(refreshCount, 1)
+
+        // 版本升级后首次启动：应再次触发刷新
+        XCTAssertTrue(
+            LiteZipAppDelegate.refreshDynamicServicesIfNeeded(
+                versionSignature: "1.5 (7)",
+                defaults: defaults,
+                refreshAction: trigger
+            )
+        )
+        XCTAssertEqual(refreshCount, 2)
+        XCTAssertEqual(defaults.string(forKey: LiteZipAppDelegate.servicesVersionDefaultsKey), "1.5 (7)")
+
+        // 空版本签名：安全忽略
+        XCTAssertFalse(
+            LiteZipAppDelegate.refreshDynamicServicesIfNeeded(
+                versionSignature: "   ",
+                defaults: defaults,
+                refreshAction: trigger
+            )
+        )
+        XCTAssertEqual(refreshCount, 2)
+    }
+
     func testHandleExternalOpenPreservesMultipleArchivesWithoutDropping() throws {
         let zip1 = tempDir.appendingPathComponent("包1.zip")
         let rar2 = tempDir.appendingPathComponent("包2.rar")

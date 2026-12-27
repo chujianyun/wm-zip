@@ -166,12 +166,6 @@
 				<string>public.tar-bzip2-archive</string>
 				<string>org.tukaani.xz-archive</string>
 				<string>org.tukaani.tar-xz-archive</string>
-				<string>public.archive</string>
-			</array>
-			<key>NSSendTypes</key>
-			<array>
-				<string>public.file-url</string>
-				<string>NSFilenamesPboardType</string>
 			</array>
 		</dict>
 	</array>
@@ -219,6 +213,46 @@
 				<key>public.mime-type</key>
 				<array>
 					<string>application/x-7z-compressed</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.archive</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>XZ Archive</string>
+			<key>UTTypeIdentifier</key>
+			<string>org.tukaani.xz-archive</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>xz</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/x-xz</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.archive</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>TAR XZ Archive</string>
+			<key>UTTypeIdentifier</key>
+			<string>org.tukaani.tar-xz-archive</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>txz</string>
 				</array>
 			</dict>
 		</dict>

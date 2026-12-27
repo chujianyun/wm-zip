@@ -9,12 +9,15 @@ final class LiteZipAppDelegate: NSObject, NSApplicationDelegate {
     private var pendingURLs: [URL] = []
     private var activeServiceJobs: [UUID: AppState] = [:]
 
+    static let servicesVersionDefaultsKey = "litezip.services.lastRefreshedVersion.v1"
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = self
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = self
+        Self.refreshDynamicServicesIfNeeded()
         ServiceJobStore.shared.onIdleCheck = { [weak self] in
             self?.terminateIfIdleBackgroundService()
         }
@@ -22,6 +25,39 @@ final class LiteZipAppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.global(qos: .utility).async {
             StagingRegistry.shared.cleanupOrphans()
         }
+    }
+
+    /// 首次安装或版本升级首次启动时主动通知系统刷新 Services 缓存，降低 pbs 缓存滞后。
+    @discardableResult
+    static func refreshDynamicServicesIfNeeded(
+        bundle: Bundle = .main,
+        defaults: UserDefaults = .standard,
+        refreshAction: () -> Void = { NSUpdateDynamicServices() }
+    ) -> Bool {
+        let shortVersion = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        let buildVersion = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
+        return refreshDynamicServicesIfNeeded(
+            versionSignature: "\(shortVersion) (\(buildVersion))",
+            defaults: defaults,
+            refreshAction: refreshAction
+        )
+    }
+
+    /// 可测试的版本签名比对入口：仅在版本签名变化时执行一次刷新并持久化记录。
+    @discardableResult
+    static func refreshDynamicServicesIfNeeded(
+        versionSignature: String,
+        defaults: UserDefaults = .standard,
+        refreshAction: () -> Void = { NSUpdateDynamicServices() }
+    ) -> Bool {
+        let trimmed = versionSignature.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        if defaults.string(forKey: servicesVersionDefaultsKey) == trimmed {
+            return false
+        }
+        refreshAction()
+        defaults.set(trimmed, forKey: servicesVersionDefaultsKey)
+        return true
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -47,12 +83,15 @@ final class LiteZipAppDelegate: NSObject, NSApplicationDelegate {
 
     static func extractFileURLs(from pasteboard: NSPasteboard) -> [URL] {
         var candidates: [URL] = []
-        let filenamesType = NSPasteboard.PasteboardType("NSFilenamesPboardType")
-        if let paths = pasteboard.propertyList(forType: filenamesType) as? [String], !paths.isEmpty {
-            candidates = paths.filter { $0.hasPrefix("/") }.map { URL(fileURLWithPath: $0) }
-        } else if let urls = pasteboard.readObjects(forClasses: [NSURL.self],
-                                                    options: [.urlReadingFileURLsOnly: true]) as? [URL] {
+        if let urls = pasteboard.readObjects(forClasses: [NSURL.self],
+                                             options: [.urlReadingFileURLsOnly: true]) as? [URL],
+           !urls.isEmpty {
             candidates = urls
+        } else {
+            let filenamesType = NSPasteboard.PasteboardType("NSFilenamesPboardType")
+            if let paths = pasteboard.propertyList(forType: filenamesType) as? [String], !paths.isEmpty {
+                candidates = paths.filter { $0.hasPrefix("/") }.map { URL(fileURLWithPath: $0) }
+            }
         }
 
         var seen = Set<URL>()

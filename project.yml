@@ -112,6 +112,24 @@ targets:
                 - 7z
               public.mime-type:
                 - application/x-7z-compressed
+          - UTTypeIdentifier: org.tukaani.xz-archive
+            UTTypeDescription: XZ Archive
+            UTTypeConformsTo:
+              - public.archive
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - xz
+              public.mime-type:
+                - application/x-xz
+          - UTTypeIdentifier: org.tukaani.tar-xz-archive
+            UTTypeDescription: TAR XZ Archive
+            UTTypeConformsTo:
+              - public.archive
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - txz
         NSServices:
           - NSMenuItem:
               default: 使用轻压压缩
@@ -126,9 +144,6 @@ targets:
             NSMessage: extractWithLiteZip
             NSPortName: LiteZip
             NSRequiredContext: {}
-            NSSendTypes:
-              - public.file-url
-              - NSFilenamesPboardType
             NSSendFileTypes:
               - public.zip-archive
               - com.pkware.zip-archive
@@ -141,7 +156,6 @@ targets:
               - public.tar-bzip2-archive
               - org.tukaani.xz-archive
               - org.tukaani.tar-xz-archive
-              - public.archive
     entitlements:
       path: LiteZip/Support/LiteZip.entitlements
       properties:
